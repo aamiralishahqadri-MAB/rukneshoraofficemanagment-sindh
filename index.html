@@ -1,0 +1,2243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Rukn-e-Shora Office Management System (RSOMS)</title>
+  <!-- Google Fonts with safe system fallbacks -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Nastaliq+Urdu:wght@400;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Optional Export Libraries (Wrapped safely in JS so offline mode never breaks) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+
+  <script>
+    if (window.tailwind) {
+      window.tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'Noto Sans Arabic', 'system-ui', 'sans-serif'],
+              display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+              urdu: ['Noto Nastaliq Urdu', 'Noto Sans Arabic', 'serif']
+            },
+            colors: {
+              rsoms: {
+                darkGreen: '#14452f',
+                green: '#1e6b43',
+                lightGreen: '#2d935c',
+                charcoal: '#2c333a',
+                slateBtn: '#3b4249',
+                mintBg: '#f3f7f4',
+                borderMint: '#d8e6dd'
+              }
+            }
+          }
+        }
+      };
+    }
+  </script>
+
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif;
+      background-color: #f3f7f4;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Unclipped Urdu Nastaliq Title Styling */
+    .urdu-nastaliq-header {
+      font-family: 'Noto Nastaliq Urdu', 'Noto Sans Arabic', serif;
+      line-height: 2.05 !important;
+      padding-top: 4px;
+      padding-bottom: 4px;
+      overflow: visible !important;
+      white-space: normal !important;
+      word-break: keep-all;
+    }
+
+    .urdu-body {
+      font-family: 'Noto Sans Arabic', 'Inter', sans-serif;
+      line-height: 1.75;
+      overflow-wrap: break-word;
+      word-wrap: break-word;
+    }
+
+    .wrap-safe {
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: break-word;
+      word-wrap: break-word;
+      white-space: normal;
+    }
+
+    /* Emerald Green Header & Footer Gradient */
+    .emerald-gradient {
+      background: linear-gradient(90deg, #14452f 0%, #1e6b43 52%, #2d935c 100%);
+    }
+
+    /* Safe Mobile Dropdown Positioning */
+    @media (max-width: 639px) {
+      #profile-dropdown-menu {
+        position: fixed !important;
+        left: 12px !important;
+        right: 12px !important;
+        top: 138px !important;
+        width: auto !important;
+        max-width: calc(100vw - 24px) !important;
+      }
+    }
+
+    /* Clean Form Inputs */
+    .rs-input, .rs-select, .rs-textarea {
+      width: 100%;
+      max-width: 100%;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 0.75rem;
+      padding: 0.55rem 0.75rem;
+      font-size: 0.875rem;
+      background-color: #ffffff;
+      color: #0f172a;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .rs-input:focus, .rs-select:focus, .rs-textarea:focus {
+      border-color: #1e6b43;
+      box-shadow: 0 0 0 3px rgba(30, 107, 67, 0.15);
+    }
+
+    /* Floating Sync Pill (Bottom-Left) */
+    .sync-pill {
+      position: fixed;
+      left: 12px;
+      bottom: 12px;
+      z-index: 45;
+      background: #ffffff;
+      border: 1.5px solid #d8e6dd;
+      border-radius: 9999px;
+      padding: 6px 13px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #14452f;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Formal Written Statement Paper (800px A4 Width) */
+    .statement-sheet {
+      width: 800px;
+      max-width: 800px;
+      background: #ffffff;
+      color: #0f172a;
+      border: 2px solid #14452f;
+      font-family: 'Inter', 'Noto Sans Arabic', sans-serif;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade {
+      animation: fadeSlide 0.2s ease-out forwards;
+    }
+
+    @media print {
+      .no-print, .sync-pill, #top-header-bar, #bottom-footer-bar {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed top-4 right-3 left-3 sm:left-auto sm:w-96 z-[120] space-y-2 pointer-events-none"></div>
+
+  <!-- =====================================================================
+       AUTH SCREEN (SHOWN ONLY WHEN USER LOGS OUT OR SWITCHES TO REGISTER)
+  ====================================================================== -->
+  <div id="auth-screen" class="hidden min-h-screen flex flex-col justify-between bg-[#f3f7f4]">
+    <!-- Top Emerald Header -->
+    <div class="emerald-gradient text-white px-3 sm:px-6 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-md">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-full bg-white/15 border-2 border-white/40 flex items-center justify-center font-extrabold text-sm shrink-0">RS</div>
+        <div class="min-w-0 flex-1">
+          <div class="urdu-nastaliq-header text-base sm:text-lg font-bold text-white">رکنِ شوریٰ آفس مینجمنٹ سسٹم</div>
+          <div class="text-[11px] sm:text-xs text-emerald-100 font-semibold">Rukn-e-Shora Office Management System</div>
+        </div>
+      </div>
+      <div id="auth-clock" class="font-mono font-bold text-xs sm:text-base bg-black/20 px-3 py-1 rounded-lg self-end sm:self-center shrink-0">09:30:00 PM</div>
+    </div>
+
+    <!-- Center Card -->
+    <div class="flex-1 flex items-center justify-center p-3 sm:p-5">
+      <div class="bg-white rounded-3xl shadow-xl border border-[#d8e6dd] w-full max-w-[440px] p-5 sm:p-8">
+
+        <!-- LOGIN PANEL -->
+        <div id="login-panel" class="animate-fade">
+          <div class="text-center mb-5">
+            <div class="w-16 h-16 mx-auto rounded-2xl emerald-gradient text-white flex flex-col items-center justify-center shadow-md mb-3">
+              <span class="font-extrabold text-lg">RSOMS</span>
+              <span class="text-[9px] uppercase tracking-widest text-emerald-100">Official</span>
+            </div>
+            <h1 class="text-lg sm:text-xl font-extrabold text-slate-900">Rukn-e-Shora Office Management System</h1>
+            <p class="text-xs text-slate-500 mt-1 urdu-body">اپنی ایمپلائی آئی ڈی اور پاس ورڈ درج کریں</p>
+          </div>
+
+          <div id="auth-msg-box" class="hidden mb-4 p-3 rounded-xl text-xs font-bold border"></div>
+
+          <form id="login-form" class="space-y-3.5" novalidate>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Emp Code (Login ID) *</label>
+              <input type="text" id="login-id-input" class="rs-input" placeholder="e.g., ADMIN or EMP-101" required />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Password *</label>
+              <input type="password" id="login-pass-input" class="rs-input" placeholder="••••••••" required />
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl emerald-gradient text-white font-extrabold text-sm shadow-md cursor-pointer">
+              Login to Dashboard
+            </button>
+          </form>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 space-y-2">
+            <div class="text-[11px] font-bold text-slate-400 uppercase text-center">Instant One-Click Access</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="quickLogin('ADMIN')" class="py-2 px-2.5 rounded-xl bg-[#2c333a] text-white font-bold text-xs cursor-pointer">
+                🔑 Super Admin
+              </button>
+              <button type="button" onclick="quickLogin('EMP-101')" class="py-2 px-2.5 rounded-xl bg-emerald-50 text-[#14452f] border border-[#d8e6dd] font-bold text-xs cursor-pointer">
+                👤 Division Nigran
+              </button>
+            </div>
+          </div>
+
+          <div class="text-center mt-4">
+            <button type="button" onclick="switchAuthTab('register')" class="text-xs font-bold text-[#1e6b43] hover:underline cursor-pointer">
+              Create an Account (نیا اکاؤنٹ بنائیں)
+            </button>
+          </div>
+        </div>
+
+        <!-- REGISTER PANEL -->
+        <div id="register-panel" class="hidden animate-fade">
+          <div class="text-center mb-4">
+            <h2 class="text-lg font-extrabold text-[#14452f]">Create New RSOMS ID</h2>
+            <p class="text-xs text-slate-500">Fill information & wait for Admin Approval</p>
+          </div>
+          <form id="register-form" class="space-y-3" novalidate>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Designation *</label>
+                <select id="reg-designation" class="rs-select !text-xs" required>
+                  <option value="">Select...</option>
+                  <option value="Rukn-e-Shora">Rukn-e-Shora</option>
+                  <option value="Division Nigran">Division Nigran</option>
+                  <option value="District Nigran">District Nigran</option>
+                  <option value="Tehsil Nigran">Tehsil Nigran</option>
+                  <option value="Town/Subtown Nigran">Town/Subtown Nigran</option>
+                  <option value="UC/Zeli Nigran">UC/Zeli Nigran</option>
+                  <option value="Shoba Zimadar">Shoba Zimadar</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Emp Code (Login ID) *</label>
+                <input type="text" id="reg-emp-code" class="rs-input !text-xs" placeholder="EMP-105" required />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Full Name *</label>
+                <input type="text" id="reg-name" class="rs-input !text-xs" placeholder="Name" required />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Ijara Maqam *</label>
+                <input type="text" id="reg-maqam" class="rs-input !text-xs" placeholder="Hyderabad" required />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Contact (WhatsApp) *</label>
+                <input type="tel" id="reg-contact" class="rs-input !text-xs" placeholder="923001234567" required />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Email Address *</label>
+                <input type="email" id="reg-email" class="rs-input !text-xs" placeholder="user@gmail.com" required />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Password *</label>
+                <input type="password" id="reg-password" class="rs-input !text-xs" placeholder="Create password" required />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 pt-2">
+              <button type="button" onclick="switchAuthTab('login')" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs cursor-pointer">Back</button>
+              <button type="submit" class="py-2.5 rounded-xl emerald-gradient text-white font-bold text-xs cursor-pointer">Create ID</button>
+            </div>
+          </form>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Bottom Emerald Footer -->
+    <div class="emerald-gradient text-white text-center py-3 px-4 text-xs">
+      <div class="font-semibold">Copyright © 2026 Rukn-e-Shora Office Management System</div>
+      <div class="text-[11px] text-emerald-100">Version 4.6</div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MAIN APPLICATION SHELL (DEFAULT ACTIVE VIEW)
+  ====================================================================== -->
+  <div id="main-app-shell" class="min-h-screen flex flex-col w-full max-w-full">
+
+    <!-- TOP HEADER STACK -->
+    <header id="top-header-bar" class="sticky top-0 z-40 shadow-md w-full max-w-full">
+
+      <!-- 1. Top Emerald Gradient Bar (Unclipped Urdu Nastaliq + English + Live Clock) -->
+      <div class="emerald-gradient text-white px-3 sm:px-6 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <div class="w-10 h-10 rounded-full bg-white/15 border-2 border-white/40 flex items-center justify-center font-extrabold text-sm shrink-0">
+            RS
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="urdu-nastaliq-header text-base sm:text-xl font-bold text-white">
+              رکنِ شوریٰ آفس مینجمنٹ سسٹم
+            </div>
+            <div class="text-[11px] sm:text-xs text-emerald-100 font-semibold leading-snug wrap-safe">
+              Rukn-e-Shora Office Management System (RSOMS)
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Digital Clock -->
+        <div class="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center border-t sm:border-t-0 border-white/15 pt-1.5 sm:pt-0 shrink-0">
+          <div id="header-live-clock" class="font-mono font-extrabold text-sm sm:text-xl tracking-wider text-white">
+            09:30:00 PM
+          </div>
+          <div id="header-live-date" class="text-[11px] text-emerald-100 font-semibold">
+            03 Dec 2026
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Dark Charcoal Bar (#2c333a): Profile Dropdown + Notification Bell -->
+      <div class="bg-[#2c333a] text-white px-3 sm:px-6 py-1.5 flex items-center justify-between border-b border-slate-700">
+        <!-- Desktop Quick Navigation Tabs -->
+        <nav id="desktop-nav-tabs" class="hidden lg:flex items-center gap-1.5"></nav>
+
+        <!-- Profile & Bell Cluster -->
+        <div class="flex items-center gap-2 mx-auto lg:mx-0 lg:ml-auto">
+          <div class="relative">
+            <button type="button" onclick="toggleProfileDropdown()" class="flex items-center gap-2 bg-[#374049] hover:bg-[#434d58] px-3 py-1 rounded-lg border border-slate-600 transition cursor-pointer">
+              <span class="text-xs text-slate-300">▼</span>
+              <span id="nav-avatar-initials" class="w-8 h-8 rounded-full emerald-gradient border-2 border-white flex items-center justify-center font-extrabold text-xs text-white">
+                SA
+              </span>
+              <div class="text-left hidden sm:block">
+                <div id="nav-user-name" class="text-xs font-bold leading-tight">Super Admin</div>
+                <div id="nav-user-code" class="text-[10px] text-emerald-300 font-mono">ID: ADMIN</div>
+              </div>
+            </button>
+
+            <!-- Profile Dropdown Menu (Mobile-Safe Width & Left/Right Insets) -->
+            <div id="profile-dropdown-menu" class="hidden absolute right-0 mt-2 w-64 bg-white text-slate-800 rounded-2xl shadow-2xl border border-[#d8e6dd] py-2 z-50 animate-fade">
+              <div class="px-4 py-2 border-b border-slate-100">
+                <div id="dd-fullname" class="font-bold text-xs text-slate-900 wrap-safe">Super Admin</div>
+                <div id="dd-contact-email" class="text-[11px] text-slate-500 break-all">rukn.shora.office@gmail.com</div>
+              </div>
+              <button type="button" onclick="openSwitchIdModal();toggleProfileDropdown()" class="w-full text-left px-4 py-2.5 text-xs font-bold hover:bg-emerald-50 text-[#14452f] flex items-center gap-2 cursor-pointer">
+                <span>🔄</span> <span>Switch User ID (Test Reminders)</span>
+              </button>
+              <button type="button" onclick="navigateTo('users');toggleProfileDropdown()" class="w-full text-left px-4 py-2.5 text-xs font-semibold hover:bg-slate-50 flex items-center gap-2 cursor-pointer">
+                <span>👥</span> <span>Admin Approvals & IDs</span>
+              </button>
+              <button type="button" onclick="openCreateAccountFromApp();toggleProfileDropdown()" class="w-full text-left px-4 py-2.5 text-xs font-semibold hover:bg-slate-50 flex items-center gap-2 cursor-pointer">
+                <span>➕</span> <span>Register New Account</span>
+              </button>
+              <div class="border-t border-slate-100 mt-1 pt-1">
+                <button type="button" onclick="logoutToAuth()" class="w-full text-left px-4 py-2.5 text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer">
+                  <span>🚪</span> <span>Logout</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Notification Bell with Red Counter -->
+          <button type="button" onclick="openRemindersModal()" class="relative bg-[#375166] hover:bg-[#426079] px-3.5 py-2 rounded-lg border border-slate-500/60 flex items-center justify-center transition cursor-pointer">
+            <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+              <path fill-rule="evenodd" d="M12 2.25A6.75 6.75 0 005.25 9v.75a8.217 8.217 0 01-2.119 5.52.75.75 0 00.298 1.206c1.544.57 3.16.99 4.831 1.243a3.75 3.75 0 107.48 0 24.583 24.583 0 004.83-1.244.75.75 0 00.298-1.205 8.217 8.217 0 01-2.118-5.52V9A6.75 6.75 0 0012 2.25zM9.75 18c0-.034 0-.067.002-.1a25.05 25.05 0 004.496 0l.002.1a2.25 2.25 0 11-4.5 0z" clip-rule="evenodd" />
+            </svg>
+            <span id="header-bell-badge" class="ml-1.5 min-w-[20px] h-[20px] px-1.5 rounded-full bg-[#dc3545] text-white text-[11px] font-extrabold flex items-center justify-center">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. White Breadcrumb Bar + Dark-Slate MENU Button (3 Colored Stripes) -->
+      <div class="bg-white border-b border-[#d8e6dd] px-3 sm:px-6 py-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 text-xs sm:text-sm min-w-0 flex-1">
+          <button type="button" onclick="navigateTo('report')" class="text-[#1e6b43] font-bold flex items-center gap-1 hover:underline shrink-0 cursor-pointer">
+            <span>🏠</span>
+            <span class="urdu-body">ڈیش بورڈ</span>
+          </button>
+          <span class="text-slate-400 shrink-0">»</span>
+          <span id="breadcrumb-label" class="font-bold text-slate-800 truncate">One-Page Report</span>
+        </div>
+
+        <button type="button" onclick="toggleSideDrawer(true)" class="bg-[#3b4249] hover:bg-[#2c333a] text-white px-3.5 py-2 rounded-lg shadow-xs flex items-center gap-2 font-bold text-xs tracking-wider shrink-0 cursor-pointer">
+          <span>MENU</span>
+          <span class="flex flex-col gap-1 w-4 sm:w-5">
+            <span class="h-[2.5px] w-full bg-emerald-400 rounded"></span>
+            <span class="h-[2.5px] w-full bg-amber-400 rounded"></span>
+            <span class="h-[2.5px] w-full bg-white rounded"></span>
+          </span>
+        </button>
+      </div>
+    </header>
+
+    <!-- SLIDE-OUT MENU DRAWER -->
+    <div id="drawer-backdrop" onclick="toggleSideDrawer(false)" class="fixed inset-0 bg-slate-900/55 z-50 hidden"></div>
+    <aside id="side-drawer" class="fixed top-0 right-0 z-50 h-screen w-72 bg-[#2c333a] text-white shadow-2xl flex flex-col transition-transform duration-300 translate-x-full">
+      <div class="emerald-gradient p-4 flex items-center justify-between">
+        <div>
+          <div class="font-extrabold text-sm">RSOMS Navigation</div>
+          <div class="text-[11px] text-emerald-100">Rukn-e-Shora Office System</div>
+        </div>
+        <button type="button" onclick="toggleSideDrawer(false)" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center text-white cursor-pointer">✕</button>
+      </div>
+      <div id="drawer-menu-items" class="flex-1 overflow-y-auto p-3 space-y-1.5"></div>
+      <div class="p-4 border-t border-slate-700 text-[11px] text-slate-400 flex items-center justify-between">
+        <span>RSOMS v4.6</span>
+        <button type="button" onclick="logoutToAuth()" class="text-rose-400 font-bold hover:underline cursor-pointer">Logout</button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT VIEWPORT -->
+    <main id="app-viewport" class="flex-1 w-full max-w-[1360px] mx-auto px-3 sm:px-6 py-4 pb-20 space-y-4 overflow-x-hidden"></main>
+
+    <!-- BOTTOM EMERALD FOOTER -->
+    <footer id="bottom-footer-bar" class="emerald-gradient text-white text-center py-3.5 px-4 mt-auto">
+      <div class="text-xs sm:text-sm font-semibold">Copyright © 2026 by Rukn-e-Shora Office Management System</div>
+      <div class="text-xs text-emerald-100 mt-0.5">Version 4.6</div>
+    </footer>
+
+  </div>
+
+  <!-- FLOATING SYNCED PILL (BOTTOM-LEFT) -->
+  <div class="sync-pill no-print">
+    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+    <span id="sync-status-label">Synced</span>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 1: TASK STATUS BACKEND POP-UP (PENDING / IN PROGRESS / NO ACTIVITY / COMPLETE)
+  ====================================================================== -->
+  <div id="task-popup-modal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-900/60 p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-4xl w-full p-4 sm:p-6 shadow-2xl border border-[#d8e6dd] animate-fade my-auto max-h-[92vh] flex flex-col">
+      <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-200">
+        <div class="min-w-0">
+          <span id="tpm-status-pill" class="inline-block px-3 py-0.5 rounded-full text-[11px] font-extrabold uppercase bg-emerald-100 text-[#14452f] mb-1">Task Status</span>
+          <h3 id="tpm-heading" class="text-base sm:text-xl font-extrabold text-slate-900 wrap-safe">Tasks Pending — Concerned Persons</h3>
+          <p id="tpm-subtext" class="text-xs text-slate-500 wrap-safe">Manage tasks, update status, or send instant Email & WhatsApp follow-ups</p>
+        </div>
+        <button type="button" onclick="closeTaskPopupModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold shrink-0 cursor-pointer">✕</button>
+      </div>
+
+      <!-- Add Task Form Inside Pop-up -->
+      <form id="tpm-create-form" class="mt-3 p-3.5 rounded-2xl bg-[#f3f7f4] border border-[#d8e6dd] space-y-2.5">
+        <div class="text-xs font-extrabold text-[#14452f] flex items-center justify-between">
+          <span>➕ Assign New Task in This Category</span>
+          <span class="text-[11px] font-normal text-slate-500">Auto-notifies User ID</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+          <input type="text" id="tpm-title-in" class="rs-input !text-xs sm:col-span-2 urdu-body" placeholder="Task Description (Urdu / English)..." required />
+          <select id="tpm-person-select" class="rs-select !text-xs" required></select>
+          <input type="text" id="tpm-from-in" class="rs-input !text-xs" placeholder="From (Assigned By)" value="Rukn-e-Shora" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+          <input type="text" id="tpm-to-in" class="rs-input !text-xs urdu-body" placeholder="To (Division / Target)" required />
+          <input type="date" id="tpm-date-in" class="rs-input !text-xs" required />
+          <input type="text" id="tpm-remarks-in" class="rs-input !text-xs urdu-body" placeholder="Remarks / Note..." />
+          <button type="submit" class="py-2 rounded-xl emerald-gradient text-white font-bold text-xs cursor-pointer">
+            + Save & Remind ID
+          </button>
+        </div>
+      </form>
+
+      <div id="tpm-list-container" class="flex-1 overflow-y-auto mt-3.5 space-y-3 pr-1"></div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 2: MEETING & ACTIVITY TIME POP-UP (+ / - TIME FROM & TO STEPPERS)
+  ====================================================================== -->
+  <div id="meeting-popup-modal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-900/60 p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-4xl w-full p-4 sm:p-6 shadow-2xl border border-[#d8e6dd] animate-fade my-auto max-h-[92vh] flex flex-col">
+      <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-200">
+        <div class="min-w-0 flex-1">
+          <span class="inline-block px-3 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-[#14452f] mb-1">Meeting & Activity Schedule</span>
+          <h3 id="mpm-category-heading" class="text-base sm:text-xl font-extrabold text-slate-900 wrap-safe">Meeting with Division Nigran</h3>
+          <p class="text-xs text-slate-500 wrap-safe">Use <strong>+ / −</strong> buttons to adjust <strong>Time From</strong> & <strong>Time To</strong> or add multiple time slots</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="addMeetingSlotItem()" class="px-3.5 py-2 rounded-xl emerald-gradient text-white font-bold text-xs cursor-pointer">
+            + Add Slot
+          </button>
+          <button type="button" onclick="closeMeetingPopupModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">✕</button>
+        </div>
+      </div>
+
+      <div id="mpm-slots-list" class="flex-1 overflow-y-auto mt-3.5 space-y-3 pr-1"></div>
+
+      <div class="pt-3 mt-3 border-t border-slate-200 flex items-center justify-between gap-2">
+        <span class="text-[11px] text-slate-500">Timings immediately update in One-Page Report & Written Statement.</span>
+        <button type="button" onclick="closeMeetingPopupModal()" class="px-5 py-2 rounded-xl bg-[#2c333a] text-white font-bold text-xs cursor-pointer">
+          Done & Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 3: FORMAL WRITTEN ONE-PAGE STATEMENT PREVIEW & EXPORT
+  ====================================================================== -->
+  <div id="statement-modal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-slate-900/75 p-2 sm:p-4 overflow-y-auto">
+    <div class="bg-slate-100 rounded-2xl max-w-5xl w-full p-3 sm:p-5 shadow-2xl border border-slate-300 animate-fade my-auto max-h-[94vh] flex flex-col">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-300">
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold text-[#14452f]">📄 Formal Written One-Page Executive Statement</h3>
+          <p class="text-[11px] text-slate-600">Written statement format listing pending tasks per responsible person & scheduled timings</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" onclick="exportStatementJPG()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs cursor-pointer">🖼️ Download JPG</button>
+          <button type="button" onclick="exportStatementPDF()" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs cursor-pointer">📄 Download PDF</button>
+          <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-[#2c333a] text-white font-bold text-xs cursor-pointer">🖨️ Print</button>
+          <button type="button" onclick="closeStatementModal()" class="w-8 h-8 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs cursor-pointer">✕</button>
+        </div>
+      </div>
+      <div id="statement-preview-container" class="flex-1 overflow-auto bg-slate-200/80 p-2 sm:p-4 rounded-xl flex justify-start sm:justify-center"></div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 4: AUTOMATED ID REMINDERS DRAWER
+  ====================================================================== -->
+  <div id="reminders-modal" class="fixed inset-0 z-[85] hidden items-center justify-center bg-slate-900/60 p-3 sm:p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-5 shadow-2xl border border-[#d8e6dd] animate-fade max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-[#14452f]">🔔 Automated ID Reminders & Alerts</h3>
+          <p id="rem-modal-sub" class="text-xs text-slate-500">Active reminders assigned to your User ID</p>
+        </div>
+        <button type="button" onclick="closeRemindersModal()" class="w-8 h-8 rounded-full bg-slate-100 font-bold cursor-pointer">✕</button>
+      </div>
+      <div id="rem-modal-body" class="flex-1 overflow-y-auto mt-3.5 space-y-2.5 pr-1"></div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 5: SWITCH USER ID (VERIFY PER-ID REMINDERS)
+  ====================================================================== -->
+  <div id="switch-id-modal" class="fixed inset-0 z-[88] hidden items-center justify-center bg-slate-900/60 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-[#d8e6dd] animate-fade">
+      <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-slate-100">
+        <h3 class="text-base font-extrabold text-slate-900">🔄 Switch Active User ID</h3>
+        <button type="button" onclick="closeSwitchIdModal()" class="w-7 h-7 rounded-full bg-slate-100 text-xs font-bold cursor-pointer">✕</button>
+      </div>
+      <p class="text-xs text-slate-500 mb-3">Switch between approved IDs to inspect each officer's personal reminders:</p>
+      <div id="switch-id-list" class="space-y-2 max-h-72 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- OFFSCREEN STAGE FOR DIRECT JPG / PDF RENDERING -->
+  <div id="offscreen-statement-stage" aria-hidden="true" style="position: fixed; left: -14000px; top: 0; z-index: -1; pointer-events: none;"></div>
+
+  <!-- =====================================================================
+       JAVASCRIPT APPLICATION ENGINE (100% SELF-CONTAINED)
+  ====================================================================== -->
+  <script>
+    const STORAGE_KEY = 'rsoms_v46_complete_db';
+    const ACTIVE_ID_KEY = 'rsoms_v46_active_emp_code';
+    const TODAY_DATE = new Date().toISOString().slice(0, 10);
+
+    // 4 Required Task Status Categories
+    const TASK_STATUSES = [
+      { key: 'Complete', label: 'Task Complete', personPrefix: 'With Name', badgeClass: 'bg-emerald-100 text-emerald-900', barClass: 'bg-[#1e6b43]', icon: '✅' },
+      { key: 'Pending', label: 'Tasks Pending', personPrefix: 'To', badgeClass: 'bg-amber-100 text-amber-900', barClass: 'bg-amber-600', icon: '⏳' },
+      { key: 'In Progress', label: 'Tasks In Progress', personPrefix: 'From', badgeClass: 'bg-sky-100 text-sky-900', barClass: 'bg-sky-700', icon: '🔄' },
+      { key: 'No Activity', label: 'Task With No Activity', personPrefix: 'Concerned Person', badgeClass: 'bg-rose-100 text-rose-900', barClass: 'bg-rose-700', icon: '⚠️' }
+    ];
+
+    // Exact 11 Meeting & Activity Categories (No Rukn-e-Shora P-J)
+    const MEETING_CATEGORIES = [
+      'Meeting with Division Nigran',
+      'Meeting With District Nigran',
+      'Meeting With Tehsil Nigran',
+      'Meeting With Town/Subtown Nigran',
+      'Meeting With UC Nigran/Zeli Nigran',
+      'Meeting With Sindh Mushawarat',
+      'Meeting With Shoba Zimadaran',
+      'Bayan',
+      'Esal-e-Sawab Ijtima',
+      'Iyadat',
+      'Taziyat'
+    ];
+
+    const NAV_MENU = [
+      { id: 'report', label: 'One-Page Report', urdu: 'ون پیج رپورٹ', icon: '📋' },
+      { id: 'dashboard', label: 'Dashboard Overview', urdu: 'ڈیش بورڈ', icon: '🏠' },
+      { id: 'tasks', label: 'Tasks & Follow-ups', urdu: 'ٹاسک مینجمنٹ', icon: '✅' },
+      { id: 'meetings', label: 'Meetings & Schedule', urdu: 'میٹنگز و شیڈول', icon: '👥' },
+      { id: 'users', label: 'Users & Approvals', urdu: 'اراکین و منظوری', icon: '👤' }
+    ];
+
+    const state = {
+      tab: 'report',
+      reportDate: TODAY_DATE,
+      popupTaskStatus: 'Pending',
+      popupMeetingCategory: MEETING_CATEGORIES[0]
+    };
+
+    /**
+     * Initial Seed Database
+     */
+    function buildSeedDatabase() {
+      const nextDay = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+      return {
+        reminderLogs: [],
+        users: [
+          {
+            empCode: 'ADMIN',
+            name: 'Super Admin',
+            designation: 'Rukn-e-Shora',
+            ijaraMaqam: 'Central Markaz Office',
+            contact: '923001112233',
+            email: 'rukn.shora.office@gmail.com',
+            password: 'admin123',
+            status: 'Approved'
+          },
+          {
+            empCode: 'EMP-101',
+            name: 'Muhammad Arman',
+            designation: 'Division Nigran',
+            ijaraMaqam: 'Hyderabad Division',
+            contact: '923008214567',
+            email: 'arman.hyderabad@gmail.com',
+            password: 'user123',
+            status: 'Approved'
+          },
+          {
+            empCode: 'EMP-102',
+            name: 'Hafiz Bilal Attari',
+            designation: 'District Nigran',
+            ijaraMaqam: 'Hyderabad Metropolitan',
+            contact: '923219876543',
+            email: 'bilal.district@gmail.com',
+            password: 'user123',
+            status: 'Approved'
+          },
+          {
+            empCode: 'EMP-103',
+            name: 'Maulana Zubair Madani',
+            designation: 'Shoba Zimadar',
+            ijaraMaqam: 'Sindh Mushawarat Desk',
+            contact: '923334445566',
+            email: 'zubair.shoba@gmail.com',
+            password: 'user123',
+            status: 'Approved'
+          },
+          {
+            empCode: 'EMP-104',
+            name: 'Tariq Mahmood',
+            designation: 'Tehsil Nigran',
+            ijaraMaqam: 'Latifabad Tehsil',
+            contact: '923127778899',
+            email: 'tariq.tehsil@gmail.com',
+            password: 'user123',
+            status: 'Pending'
+          }
+        ],
+        tasks: [
+          {
+            id: 'TSK-1',
+            status: 'Pending',
+            title: 'تمام تحصیل نگران کے ماہانہ جدول کی تصدیق و فالو اپ',
+            empCode: 'EMP-101',
+            withName: 'Muhammad Arman',
+            fromPerson: 'Rukn-e-Shora',
+            toTarget: 'Muhammad Arman — Hyderabad Division',
+            concernedPerson: 'Muhammad Arman (Division Nigran)',
+            date: TODAY_DATE,
+            remarks: 'آج شام تک تمام تحصیلوں کا ڈیٹا اپڈیٹ کرنا ہے'
+          },
+          {
+            id: 'TSK-2',
+            status: 'Pending',
+            title: 'ہفتہ وار اجتماع انتظامات اور استقبالیہ کمیٹی فہرست',
+            empCode: 'EMP-102',
+            withName: 'Hafiz Bilal Attari',
+            fromPerson: 'Division Nigran',
+            toTarget: 'Hafiz Bilal Attari — District Hyderabad',
+            concernedPerson: 'Hafiz Bilal Attari (District Nigran)',
+            date: nextDay,
+            remarks: 'حتمی فہرست واٹس ایپ اور ای میل پر ارسال کرنی ہے'
+          },
+          {
+            id: 'TSK-3',
+            status: 'In Progress',
+            title: 'سندھ مشاورت کے نکات پر عملدرآمد رپورٹ کی تیاری',
+            empCode: 'EMP-103',
+            withName: 'Maulana Zubair Madani',
+            fromPerson: 'Rukn-e-Shora Office (10:00 AM)',
+            toTarget: 'Sindh Mushawarat Desk',
+            concernedPerson: 'Maulana Zubair Madani (EMP-103)',
+            date: TODAY_DATE,
+            remarks: '65 فیصد شعبہ جات کا ڈیٹا موصول ہو چکا ہے'
+          },
+          {
+            id: 'TSK-4',
+            status: 'No Activity',
+            title: 'یو سی اور ذیلی نگران کی تقرریوں کا جائزہ فارم',
+            empCode: 'EMP-102',
+            withName: 'Hafiz Bilal Attari',
+            fromPerson: 'Rukn-e-Shora',
+            toTarget: 'District Nigran Office',
+            concernedPerson: 'Hafiz Bilal Attari (District Nigran)',
+            date: TODAY_DATE,
+            remarks: 'گزشتہ 3 دن سے کوئی پیش رفت نہیں ہوئی، فوری رابطہ درکار'
+          },
+          {
+            id: 'TSK-5',
+            status: 'Complete',
+            title: 'ماہانہ کارکردگی رپورٹ حیدرآباد ڈویژن جمع کرانا',
+            empCode: 'EMP-101',
+            withName: 'Muhammad Arman',
+            fromPerson: 'Rukn-e-Shora',
+            toTarget: 'Central Markaz Office',
+            concernedPerson: 'Muhammad Arman (Division Nigran)',
+            date: TODAY_DATE,
+            remarks: 'مکمل رپورٹ دستخط کے ساتھ جمع ہو چکی ہے'
+          }
+        ],
+        meetings: [
+          {
+            id: 'MTG-1',
+            category: 'Meeting with Division Nigran',
+            date: TODAY_DATE,
+            timeFrom: '10:00',
+            timeTo: '11:30',
+            empCode: 'EMP-101',
+            concernedPerson: 'Muhammad Arman',
+            maqam: 'مدنی مرکز حیدرآباد',
+            notes: 'ماہانہ 12 دینی کاموں اور ڈویژن جدول کا تفصیلی جائزہ'
+          },
+          {
+            id: 'MTG-2',
+            category: 'Meeting With District Nigran',
+            date: TODAY_DATE,
+            timeFrom: '12:00',
+            timeTo: '13:15',
+            empCode: 'EMP-102',
+            concernedPerson: 'Hafiz Bilal Attari',
+            maqam: 'Hyderabad Metropolitan Office',
+            notes: 'ڈسٹرکٹ سطح پر نئے ذمہ داران کی تقرری'
+          },
+          {
+            id: 'MTG-3',
+            category: 'Meeting With Sindh Mushawarat',
+            date: TODAY_DATE,
+            timeFrom: '14:30',
+            timeTo: '16:00',
+            empCode: 'EMP-103',
+            concernedPerson: 'Maulana Zubair Madani',
+            maqam: 'Karachi / Online Mashawarat Hall',
+            notes: 'صوبہ سندھ کے آئندہ سہ ماہی اہداف پر مشاورت'
+          },
+          {
+            id: 'MTG-4',
+            category: 'Bayan',
+            date: TODAY_DATE,
+            timeFrom: '20:30',
+            timeTo: '21:30',
+            empCode: 'ADMIN',
+            concernedPerson: 'Super Admin (Rukn-e-Shora)',
+            maqam: 'جامع مسجد فیضانِ مدینہ حیدرآباد',
+            notes: 'ہفتہ وار سنتوں بھرا اجتماع خصوصی بیان'
+          },
+          {
+            id: 'MTG-5',
+            category: 'Esal-e-Sawab Ijtima',
+            date: TODAY_DATE,
+            timeFrom: '17:15',
+            timeTo: '18:15',
+            empCode: 'EMP-101',
+            concernedPerson: 'Muhammad Arman',
+            maqam: 'لطیف آباد یونٹ 8 حیدرآباد',
+            notes: 'مرحوم ذمہ دار کے ایصالِ ثواب کے لیے اجتماع'
+          },
+          {
+            id: 'MTG-6',
+            category: 'Iyadat',
+            date: TODAY_DATE,
+            timeFrom: '18:30',
+            timeTo: '19:00',
+            empCode: 'EMP-102',
+            concernedPerson: 'Hafiz Bilal Attari',
+            maqam: 'سول ہسپتال / قاسم آباد',
+            notes: 'بیمار اسلامی بھائی کی عیادت و دعائے صحت'
+          },
+          {
+            id: 'MTG-7',
+            category: 'Taziyat',
+            date: TODAY_DATE,
+            timeFrom: '19:15',
+            timeTo: '19:45',
+            empCode: 'EMP-101',
+            concernedPerson: 'Muhammad Arman',
+            maqam: 'حیدرآباد سٹی',
+            notes: 'لواحقین سے تعزیت و فاتحہ خوانی'
+          }
+        ]
+      };
+    }
+
+    function getDB() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const seed = buildSeedDatabase();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
+          return seed;
+        }
+        return JSON.parse(raw);
+      } catch (err) {
+        return buildSeedDatabase();
+      }
+    }
+
+    function setDB(db) {
+      const label = document.getElementById('sync-status-label');
+      if (label) label.textContent = 'Syncing...';
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      } catch (e) {}
+      setTimeout(() => {
+        if (label) label.textContent = 'Synced';
+      }, 220);
+    }
+
+    function getActiveUser() {
+      const db = getDB();
+      let activeCode = localStorage.getItem(ACTIVE_ID_KEY);
+      if (!activeCode) {
+        activeCode = 'ADMIN';
+        localStorage.setItem(ACTIVE_ID_KEY, activeCode);
+      }
+      return db.users.find(u => u.empCode === activeCode && u.status === 'Approved') || db.users[0];
+    }
+
+    function findUser(empCode) {
+      const db = getDB();
+      return db.users.find(u => u.empCode === empCode) || null;
+    }
+
+    /**
+     * Safe Formatting Helpers
+     */
+    function esc(val) {
+      if (val === null || val === undefined) return '';
+      return String(val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function to12Hour(hhmm) {
+      if (!hhmm || !hhmm.includes(':')) return hhmm || '--:--';
+      const [hStr, mStr] = hhmm.split(':');
+      let h = parseInt(hStr, 10);
+      const suffix = h >= 12 ? 'PM' : 'AM';
+      h = h % 12;
+      if (h === 0) h = 12;
+      return `${String(h).padStart(2, '0')}:${mStr} ${suffix}`;
+    }
+
+    function shiftMinutes(hhmm, delta) {
+      const [hStr, mStr] = (hhmm || '10:00').split(':');
+      let mins = parseInt(hStr, 10) * 60 + parseInt(mStr, 10) + delta;
+      if (mins < 0) mins += 1440;
+      mins = mins % 1440;
+      return `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+    }
+
+    function toPKDate(iso) {
+      if (!iso) return '-';
+      const parts = iso.split('-');
+      return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : iso;
+    }
+
+    function showToast(message, type = 'success') {
+      const box = document.getElementById('toast-container');
+      if (!box) return;
+      const palette = {
+        success: 'bg-[#1e6b43] text-white border-emerald-400',
+        warning: 'bg-amber-600 text-white border-amber-300',
+        error: 'bg-rose-600 text-white border-rose-300',
+        info: 'bg-[#2c333a] text-white border-slate-600'
+      };
+      const item = document.createElement('div');
+      item.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-xl border text-xs font-bold flex items-center justify-between gap-3 animate-fade ${palette[type] || palette.info}`;
+      item.innerHTML = `<span class="wrap-safe">${esc(message)}</span><button type="button" onclick="this.parentElement.remove()" class="opacity-80 hover:opacity-100 shrink-0">✕</button>`;
+      box.appendChild(item);
+      setTimeout(() => item.remove(), 3800);
+    }
+
+    /**
+     * Live Ticking Digital Clock
+     */
+    function initClock() {
+      const tick = () => {
+        const now = new Date();
+        const t = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+        const d = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        const el1 = document.getElementById('header-live-clock');
+        const el2 = document.getElementById('auth-clock');
+        const elDate = document.getElementById('header-live-date');
+        if (el1) el1.textContent = t;
+        if (el2) el2.textContent = t;
+        if (elDate) elDate.textContent = d;
+      };
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    /**
+     * Automated Per-ID Reminders, Email & WhatsApp Follow-ups
+     */
+    function getUserReminders(empCode) {
+      const db = getDB();
+      const isAdmin = empCode === 'ADMIN';
+      const list = [];
+
+      db.tasks.forEach(t => {
+        if (t.status !== 'Complete' && (isAdmin || t.empCode === empCode)) {
+          list.push({
+            type: 'Task',
+            status: t.status,
+            title: t.title,
+            empCode: t.empCode,
+            person: t.withName,
+            timing: toPKDate(t.date),
+            remarks: t.remarks
+          });
+        }
+      });
+
+      db.meetings.forEach(m => {
+        if (isAdmin || m.empCode === empCode) {
+          list.push({
+            type: 'Meeting',
+            status: 'Scheduled',
+            title: `${m.category} — ${m.maqam}`,
+            empCode: m.empCode,
+            person: m.concernedPerson,
+            timing: `${to12Hour(m.timeFrom)} — ${to12Hour(m.timeTo)} (${toPKDate(m.date)})`,
+            remarks: m.notes
+          });
+        }
+      });
+
+      return list;
+    }
+
+    function sendEmailReminder(empCode, title, status, timing) {
+      const person = findUser(empCode);
+      const email = person ? person.email : 'rukn.shora.office@gmail.com';
+      const name = person ? person.name : empCode;
+      const subject = encodeURIComponent(`RSOMS Reminder [${status}]: ${title}`);
+      const body = encodeURIComponent(
+        `Assalam-o-Alaikum ${name} (${empCode}),\n\n` +
+        `This is an automated follow-up reminder from Rukn-e-Shora Office Management System (RSOMS):\n` +
+        `• Work / Task: ${title}\n` +
+        `• Current Status: ${status}\n` +
+        `• Timing / Date: ${timing}\n\n` +
+        `JazakAllah Khair,\nRukn-e-Shora Office Desk`
+      );
+
+      const db = getDB();
+      db.reminderLogs.unshift({
+        channel: 'Email',
+        recipient: `${name} (${email})`,
+        item: title,
+        sentAt: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
+      });
+      setDB(db);
+      showToast(`Opening email reminder for ${name} (${email})`, 'success');
+      window.open(`mailto:${email}?subject=${subject}&body=${body}`, '_blank');
+    }
+
+    function sendWhatsAppReminder(empCode, title, status, timing) {
+      const person = findUser(empCode);
+      const phone = person ? person.contact.replace(/[^0-9]/g, '') : '';
+      const name = person ? person.name : empCode;
+      const text = encodeURIComponent(
+        `*Rukn-e-Shora Office Management System (RSOMS)*\n` +
+        `السلام علیکم ${name} (${empCode})،\n\n` +
+        `آپ کے ذمہ درج ذیل کام / شیڈول کی یاد دہانی ارسال کی جا رہی ہے:\n` +
+        `📌 *تفصیل:* ${title}\n` +
+        `📊 *اسٹیٹس:* ${status}\n` +
+        `🕒 *وقت / تاریخ:* ${timing}\n\n` +
+        `براہِ کرم پیش رفت سے آگاہ فرمائیں۔ جزاک اللہ خیراً`
+      );
+
+      const db = getDB();
+      db.reminderLogs.unshift({
+        channel: 'WhatsApp',
+        recipient: `${name} (${phone || 'Contact'})`,
+        item: title,
+        sentAt: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
+      });
+      setDB(db);
+      showToast(`Opening WhatsApp follow-up for ${name}`, 'success');
+      const waUrl = phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`;
+      window.open(waUrl, '_blank');
+    }
+
+    /**
+     * Navigation, Header & Auth Controls
+     */
+    function toggleSideDrawer(open) {
+      const drawer = document.getElementById('side-drawer');
+      const backdrop = document.getElementById('drawer-backdrop');
+      if (open) {
+        drawer.classList.remove('translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        drawer.classList.add('translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function toggleProfileDropdown() {
+      document.getElementById('profile-dropdown-menu').classList.toggle('hidden');
+    }
+
+    function navigateTo(tabId) {
+      state.tab = tabId;
+      toggleSideDrawer(false);
+      syncHeaderUI();
+      renderView();
+    }
+
+    function syncHeaderUI() {
+      const user = getActiveUser();
+      const initials = user.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+      document.getElementById('nav-avatar-initials').textContent = initials;
+      document.getElementById('nav-user-name').textContent = user.name;
+      document.getElementById('nav-user-code').textContent = `ID: ${user.empCode}`;
+      document.getElementById('dd-fullname').textContent = `${user.name} (${user.empCode})`;
+      document.getElementById('dd-contact-email').textContent = `${user.email} • ${user.contact}`;
+
+      const reminders = getUserReminders(user.empCode);
+      document.getElementById('header-bell-badge').textContent = reminders.length;
+
+      const activeNav = NAV_MENU.find(n => n.id === state.tab) || NAV_MENU[0];
+      document.getElementById('breadcrumb-label').textContent = `${activeNav.label} (${activeNav.urdu})`;
+
+      // Desktop Tabs
+      document.getElementById('desktop-nav-tabs').innerHTML = NAV_MENU.map(item => `
+        <button type="button" onclick="navigateTo('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
+          state.tab === item.id ? 'bg-[#1e6b43] text-white' : 'text-slate-300 hover:bg-slate-700/80 hover:text-white'
+        }">
+          <span>${item.icon}</span><span>${item.label}</span>
+        </button>
+      `).join('');
+
+      // Drawer Items
+      document.getElementById('drawer-menu-items').innerHTML = NAV_MENU.map(item => `
+        <button type="button" onclick="navigateTo('${item.id}')" class="w-full px-3.5 py-2.5 rounded-xl text-left text-xs font-bold flex items-center justify-between transition cursor-pointer ${
+          state.tab === item.id ? 'emerald-gradient text-white shadow-md' : 'text-slate-200 hover:bg-slate-700/80'
+        }">
+          <span class="flex items-center gap-2"><span class="text-base">${item.icon}</span><span>${item.label}</span></span>
+          <span class="urdu-body text-[11px] opacity-85">${item.urdu}</span>
+        </button>
+      `).join('');
+    }
+
+    function logoutToAuth() {
+      document.getElementById('main-app-shell').classList.add('hidden');
+      document.getElementById('auth-screen').classList.remove('hidden');
+      switchAuthTab('login');
+    }
+
+    function openCreateAccountFromApp() {
+      document.getElementById('main-app-shell').classList.add('hidden');
+      document.getElementById('auth-screen').classList.remove('hidden');
+      switchAuthTab('register');
+    }
+
+    function switchAuthTab(tab) {
+      document.getElementById('login-panel').classList.toggle('hidden', tab !== 'login');
+      document.getElementById('register-panel').classList.toggle('hidden', tab !== 'register');
+      document.getElementById('auth-msg-box').classList.add('hidden');
+    }
+
+    function quickLogin(empCode) {
+      localStorage.setItem(ACTIVE_ID_KEY, empCode);
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('main-app-shell').classList.remove('hidden');
+      syncHeaderUI();
+      renderView();
+      showToast(`Logged in as ${getActiveUser().name} (${empCode})`, 'success');
+    }
+
+    document.getElementById('login-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const idVal = document.getElementById('login-id-input').value.trim();
+      const passVal = document.getElementById('login-pass-input').value;
+      const db = getDB();
+      const found = db.users.find(u => u.empCode.toLowerCase() === idVal.toLowerCase() && u.password === passVal);
+      if (!found) {
+        showToast('Invalid Emp Code or Password.', 'error');
+        return;
+      }
+      if (found.status !== 'Approved') {
+        const box = document.getElementById('auth-msg-box');
+        box.className = 'mb-4 p-3 rounded-xl text-xs font-bold border bg-amber-50 border-amber-300 text-amber-900';
+        box.textContent = `Account Status: ${found.status}. Waiting for Admin Approval.`;
+        box.classList.remove('hidden');
+        return;
+      }
+      quickLogin(found.empCode);
+    });
+
+    document.getElementById('register-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const designation = document.getElementById('reg-designation').value.trim();
+      const empCode = document.getElementById('reg-emp-code').value.trim().toUpperCase();
+      const name = document.getElementById('reg-name').value.trim();
+      const ijaraMaqam = document.getElementById('reg-maqam').value.trim();
+      const contact = document.getElementById('reg-contact').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const password = document.getElementById('reg-password').value.trim();
+
+      if (!designation || !empCode || !name || !ijaraMaqam || !contact || !email || !password) {
+        showToast('Please fill all required (*) fields.', 'error');
+        return;
+      }
+      const db = getDB();
+      if (db.users.some(u => u.empCode.toLowerCase() === empCode.toLowerCase())) {
+        showToast('Emp Code already exists.', 'error');
+        return;
+      }
+      db.users.push({ empCode, name, designation, ijaraMaqam, contact, email, password, status: 'Pending' });
+      setDB(db);
+      this.reset();
+      switchAuthTab('login');
+      const box = document.getElementById('auth-msg-box');
+      box.className = 'mb-4 p-3 rounded-xl text-xs font-bold border bg-emerald-50 border-emerald-300 text-[#14452f]';
+      box.textContent = `ID ${empCode} created! Approve it via Admin panel or wait for approval.`;
+      box.classList.remove('hidden');
+      showToast('Account registered! Pending Admin Approval.', 'success');
+    });
+
+    /**
+     * =====================================================================
+     * ONE-PAGE REPORT VIEW (MOBILE RESPONSIVE + WRITTEN STATEMENT EXPORTS)
+     * =====================================================================
+     */
+    function renderOnePageReport() {
+      const db = getDB();
+      const user = getActiveUser();
+      const reminders = getUserReminders(user.empCode);
+
+      const byStatus = {};
+      TASK_STATUSES.forEach(s => {
+        byStatus[s.key] = db.tasks.filter(t => t.status === s.key);
+      });
+
+      return `
+        <div class="space-y-4 animate-fade w-full max-w-full">
+
+          <!-- ID-Specific Automated Reminder Banner -->
+          ${reminders.length > 0 ? `
+            <div class="no-print bg-white border-l-4 border-[#1e6b43] rounded-2xl p-3.5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 w-full max-w-full">
+              <div class="flex items-start gap-2.5 min-w-0 flex-1">
+                <span class="w-9 h-9 rounded-xl bg-emerald-100 text-[#14452f] flex items-center justify-center text-lg shrink-0">🔔</span>
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-extrabold text-[#14452f] wrap-safe">
+                    ID Reminder Alert [${esc(user.empCode)}]: ${reminders.length} Active Task / Meeting Reminder(s)
+                  </div>
+                  <div class="text-[11px] text-slate-600 urdu-body wrap-safe mt-0.5">
+                    Latest: <strong>${esc(reminders[0].title)}</strong> (${esc(reminders[0].timing)})
+                  </div>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button type="button" onclick="openRemindersModal()" class="px-3 py-1.5 rounded-lg bg-[#14452f] text-white text-xs font-bold cursor-pointer">
+                  View All (${reminders.length})
+                </button>
+                <button type="button" onclick="openSwitchIdModal()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+                  Switch ID
+                </button>
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Formal Written Statement & Export Controls -->
+          <div class="no-print bg-white rounded-2xl p-3.5 sm:p-4 border border-[#d8e6dd] shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3 w-full max-w-full">
+            <div class="min-w-0">
+              <h2 class="text-base sm:text-lg font-extrabold text-[#14452f] wrap-safe">
+                📋 One-Page Executive Report & Written Statement
+              </h2>
+              <p class="text-xs text-slate-500 wrap-safe">Tap any category for pop-up controls, or export the Formal Written Statement in JPG / PDF / Excel</p>
+            </div>
+
+            <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0">
+              <button type="button" onclick="openStatementModal()" class="px-3 py-2 rounded-xl bg-[#2c333a] hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                <span>👁️</span> Written Statement
+              </button>
+              <button type="button" onclick="exportExcelReport()" class="px-3 py-2 rounded-xl bg-[#1e6b43] hover:bg-[#14452f] text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                <span>📊</span> Export Excel
+              </button>
+              <button type="button" onclick="exportStatementJPG()" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                <span>🖼️</span> Statement JPG
+              </button>
+              <button type="button" onclick="exportStatementPDF()" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                <span>📄</span> Statement PDF
+              </button>
+            </div>
+          </div>
+
+          <!-- MAIN INTERACTIVE ONE-PAGE REPORT CARD -->
+          <div class="bg-white rounded-3xl border border-[#d8e6dd] shadow-xs overflow-hidden w-full max-w-full">
+
+            <!-- Banner -->
+            <div class="emerald-gradient text-white px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-base sm:text-xl font-extrabold wrap-safe">
+                  Rukn-e-Shora Office Management System — One-Page Report
+                </div>
+                <div class="urdu-body text-xs text-emerald-100 wrap-safe mt-0.5">
+                  رکنِ شوریٰ آفس مینجمنٹ سسٹم • تمام ٹاسکس مع اسٹیٹس اور میٹنگ شیڈول رپورٹ
+                </div>
+              </div>
+              <div class="sm:text-right text-xs shrink-0 border-t sm:border-t-0 border-white/15 pt-2 sm:pt-0">
+                <div class="font-bold">Date: ${toPKDate(state.reportDate)}</div>
+                <div class="text-emerald-100">By: ${esc(user.name)} (${esc(user.empCode)})</div>
+              </div>
+            </div>
+
+            <div class="p-3 sm:p-6 space-y-6 w-full max-w-full">
+
+              <!-- ===========================================================
+                   SECTION 1: ALL TASKS WITH STATUS (4 POP-UP CATEGORIES)
+              ============================================================ -->
+              <section class="space-y-3.5 w-full max-w-full">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#1e6b43] pb-2">
+                  <h3 class="text-sm sm:text-base font-extrabold text-[#14452f] uppercase tracking-wide wrap-safe">
+                    1. All Tasks With Status (Tap Any Category for Backend Pop-up)
+                  </h3>
+                  <span class="text-xs font-bold text-slate-500">Total Tasks: ${db.tasks.length}</span>
+                </div>
+
+                <!-- 4 Interactive Status Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  ${TASK_STATUSES.map(st => {
+                    const list = byStatus[st.key] || [];
+                    const names = list.map(i => {
+                      if (st.key === 'Complete') return i.withName;
+                      if (st.key === 'Pending') return i.toTarget;
+                      if (st.key === 'In Progress') return i.fromPerson;
+                      return i.concernedPerson;
+                    }).filter(Boolean).slice(0, 2).join(', ') || 'None';
+
+                    return `
+                      <div onclick="openTaskPopupModal('${st.key}')" class="rounded-2xl border border-[#d8e6dd] bg-[#f3f7f4] hover:bg-emerald-50 p-3.5 cursor-pointer transition shadow-2xs min-w-0">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${st.badgeClass}">${st.icon} ${st.label}</span>
+                          <span class="text-xl font-extrabold text-slate-900 shrink-0">${list.length}</span>
+                        </div>
+                        <div class="text-xs font-bold text-slate-700 wrap-safe">
+                          ${st.personPrefix}: <span class="text-[#14452f] font-extrabold">${esc(names)}</span>
+                        </div>
+                        <div class="mt-2 text-[11px] font-bold text-[#1e6b43] flex items-center justify-between">
+                          <span>Open Pop-up & Reminders</span>
+                          <span>↗</span>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+
+                <!-- MOBILE TASK CARDS (< md): 100% RESPONSIVE, ZERO OVERFLOW -->
+                <div class="md:hidden space-y-2.5">
+                  ${TASK_STATUSES.map(st => {
+                    const list = byStatus[st.key] || [];
+                    return list.map(t => {
+                      let roleLine = '';
+                      if (t.status === 'Complete') roleLine = `With Name: ${t.withName} (${t.empCode})`;
+                      else if (t.status === 'Pending') roleLine = `To: ${t.toTarget} (${t.empCode})`;
+                      else if (t.status === 'In Progress') roleLine = `From: ${t.fromPerson} → ${t.withName} (${t.empCode})`;
+                      else roleLine = `Concerned Person: ${t.concernedPerson} (${t.empCode})`;
+
+                      return `
+                        <div class="p-3.5 rounded-2xl border border-[#d8e6dd] bg-white shadow-2xs space-y-2 w-full max-w-full">
+                          <div class="flex items-center justify-between gap-2">
+                            <button type="button" onclick="openTaskPopupModal('${t.status}')" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${st.badgeClass}">
+                              ${st.icon} ${st.label}
+                            </button>
+                            <span class="text-[11px] font-bold text-slate-500">${toPKDate(t.date)}</span>
+                          </div>
+                          <div class="font-bold text-sm text-slate-900 urdu-body wrap-safe">${esc(t.title)}</div>
+                          <div class="text-xs font-bold text-[#14452f] bg-[#f3f7f4] px-2.5 py-1.5 rounded-xl wrap-safe">
+                            ${esc(roleLine)}
+                          </div>
+                          ${t.remarks ? `<div class="text-[11px] text-slate-600 urdu-body wrap-safe">📝 ${esc(t.remarks)}</div>` : ''}
+                          <div class="flex flex-wrap items-center justify-end gap-1.5 pt-1.5 border-t border-slate-100">
+                            <button type="button" onclick="openTaskPopupModal('${t.status}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-800 font-bold text-[11px] cursor-pointer">Pop-up</button>
+                            <button type="button" onclick="sendEmailReminder('${esc(t.empCode)}', '${esc(t.title)}', '${esc(t.status)}', '${toPKDate(t.date)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white font-bold text-[11px] cursor-pointer">📧 Mail</button>
+                            <button type="button" onclick="sendWhatsAppReminder('${esc(t.empCode)}', '${esc(t.title)}', '${esc(t.status)}', '${toPKDate(t.date)}')" class="px-2.5 py-1.5 rounded-lg bg-[#25D366] text-white font-bold text-[11px] cursor-pointer">💬 WA</button>
+                          </div>
+                        </div>
+                      `;
+                    }).join('');
+                  }).join('')}
+                </div>
+
+                <!-- DESKTOP TASK TABLE (md+) -->
+                <div class="hidden md:block overflow-x-auto rounded-2xl border border-[#d8e6dd]">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="bg-[#2c333a] text-white text-[11px] font-bold uppercase">
+                        <th class="py-2.5 px-3.5">Task Status</th>
+                        <th class="py-2.5 px-3.5">Task Description</th>
+                        <th class="py-2.5 px-3.5">With Name / To / From / Concerned Person</th>
+                        <th class="py-2.5 px-3.5">Date & Remarks</th>
+                        <th class="py-2.5 px-3.5 text-right">Pop-up & Follow-up</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200 text-xs">
+                      ${TASK_STATUSES.map(st => {
+                        const list = byStatus[st.key] || [];
+                        return list.map(t => {
+                          let roleLine = '';
+                          if (t.status === 'Complete') roleLine = `With Name: ${t.withName} (${t.empCode})`;
+                          else if (t.status === 'Pending') roleLine = `To: ${t.toTarget} (${t.empCode})`;
+                          else if (t.status === 'In Progress') roleLine = `From: ${t.fromPerson} → ${t.withName} (${t.empCode})`;
+                          else roleLine = `Concerned Person: ${t.concernedPerson} (${t.empCode})`;
+
+                          return `
+                            <tr class="hover:bg-emerald-50/40">
+                              <td class="py-2.5 px-3.5 align-top">
+                                <button type="button" onclick="openTaskPopupModal('${t.status}')" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold cursor-pointer ${st.badgeClass}">${st.label}</button>
+                              </td>
+                              <td class="py-2.5 px-3.5 font-bold text-slate-900 urdu-body align-top">${esc(t.title)}</td>
+                              <td class="py-2.5 px-3.5 font-bold text-[#14452f] align-top">${esc(roleLine)}</td>
+                              <td class="py-2.5 px-3.5 text-slate-600 urdu-body align-top">
+                                <strong class="text-slate-800">${toPKDate(t.date)}</strong> • ${esc(t.remarks)}
+                              </td>
+                              <td class="py-2.5 px-3.5 text-right align-top">
+                                <div class="inline-flex items-center gap-1">
+                                  <button type="button" onclick="openTaskPopupModal('${t.status}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[10px] cursor-pointer">Pop-up</button>
+                                  <button type="button" onclick="sendEmailReminder('${esc(t.empCode)}', '${esc(t.title)}', '${esc(t.status)}', '${toPKDate(t.date)}')" class="px-2 py-1 rounded-lg bg-slate-800 text-white font-bold text-[10px] cursor-pointer">📧 Mail</button>
+                                  <button type="button" onclick="sendWhatsAppReminder('${esc(t.empCode)}', '${esc(t.title)}', '${esc(t.status)}', '${toPKDate(t.date)}')" class="px-2 py-1 rounded-lg bg-[#25D366] text-white font-bold text-[10px] cursor-pointer">💬 WA</button>
+                                </div>
+                              </td>
+                            </tr>
+                          `;
+                        }).join('');
+                      }).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              <!-- ===========================================================
+                   SECTION 2: MEETING & ACTIVITY SCHEDULE (11 EXACT CATEGORIES)
+              ============================================================ -->
+              <section class="space-y-3.5 pt-2 w-full max-w-full">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#1e6b43] pb-2">
+                  <h3 class="text-sm sm:text-base font-extrabold text-[#14452f] uppercase tracking-wide wrap-safe">
+                    2. Meeting & Activity Schedule One-Page Report (Timing Front of Each Work)
+                  </h3>
+                  <span class="text-xs font-bold text-slate-500">Tap + / − to adjust Time From & Time To</span>
+                </div>
+
+                <!-- MOBILE MEETING CARDS (< md) -->
+                <div class="md:hidden space-y-2.5">
+                  ${MEETING_CATEGORIES.map((cat, idx) => {
+                    const slots = db.meetings.filter(m => m.category === cat);
+                    const first = slots[0];
+                    return `
+                      <div class="p-3.5 rounded-2xl border border-[#d8e6dd] bg-[#f3f7f4] space-y-2 w-full max-w-full">
+                        <div class="flex items-start justify-between gap-2">
+                          <button type="button" onclick="openMeetingPopupModal('${esc(cat)}')" class="text-left font-extrabold text-xs sm:text-sm text-slate-900 hover:text-[#1e6b43] wrap-safe flex-1 cursor-pointer">
+                            <span class="text-[#1e6b43] mr-1">${idx + 1}.</span> ${esc(cat)}
+                          </button>
+                          <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="openMeetingPopupModal('${esc(cat)}')" class="w-7 h-7 rounded-lg emerald-gradient text-white font-extrabold text-sm flex items-center justify-center cursor-pointer">+</button>
+                            <button type="button" onclick="openMeetingPopupModal('${esc(cat)}')" class="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 font-extrabold text-sm flex items-center justify-center cursor-pointer">−</button>
+                          </div>
+                        </div>
+
+                        ${slots.length === 0 ? `
+                          <div onclick="openMeetingPopupModal('${esc(cat)}')" class="text-[11px] text-slate-400 italic cursor-pointer">Not Scheduled — Tap + to set From / To</div>
+                        ` : slots.map(s => `
+                          <div class="bg-white p-2.5 rounded-xl border border-[#d8e6dd] text-xs space-y-1">
+                            <div class="font-mono font-extrabold text-[#14452f]">
+                              🕒 ${to12Hour(s.timeFrom)} — ${to12Hour(s.timeTo)} <span class="font-sans text-[10px] text-slate-500">(${toPKDate(s.date)})</span>
+                            </div>
+                            <div class="urdu-body text-[11px] text-slate-700 wrap-safe">
+                              👤 <strong>${esc(s.concernedPerson)}</strong> (${esc(s.empCode)}) • 📍 ${esc(s.maqam)}
+                            </div>
+                          </div>
+                        `).join('')}
+
+                        ${first ? `
+                          <div class="flex items-center justify-end gap-1.5 pt-1">
+                            <button type="button" onclick="sendEmailReminder('${esc(first.empCode)}', '${esc(cat)} (${esc(first.maqam)})', 'Scheduled', '${to12Hour(first.timeFrom)} - ${to12Hour(first.timeTo)}')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white font-bold text-[10px] cursor-pointer">📧 Mail</button>
+                            <button type="button" onclick="sendWhatsAppReminder('${esc(first.empCode)}', '${esc(cat)} (${esc(first.maqam)})', 'Scheduled', '${to12Hour(first.timeFrom)} - ${to12Hour(first.timeTo)}')" class="px-2.5 py-1 rounded-lg bg-[#25D366] text-white font-bold text-[10px] cursor-pointer">💬 WA</button>
+                          </div>
+                        ` : ''}
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+
+                <!-- DESKTOP MEETING TABLE (md+) -->
+                <div class="hidden md:block overflow-x-auto rounded-2xl border border-[#d8e6dd]">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="emerald-gradient text-white text-[11px] font-bold uppercase">
+                        <th class="py-2.5 px-3.5 w-10">#</th>
+                        <th class="py-2.5 px-3.5">Meeting / Activity Work Title</th>
+                        <th class="py-2.5 px-3.5">Timing (From — To)</th>
+                        <th class="py-2.5 px-3.5">Concerned Person & Maqam</th>
+                        <th class="py-2.5 px-3.5 text-right">+ / − Time & Follow-up</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200 text-xs">
+                      ${MEETING_CATEGORIES.map((cat, idx) => {
+                        const slots = db.meetings.filter(m => m.category === cat);
+                        const first = slots[0];
+                        return `
+                          <tr class="hover:bg-emerald-50/50">
+                            <td class="py-2.5 px-3.5 font-bold text-slate-500 align-top">${idx + 1}</td>
+                            <td class="py-2.5 px-3.5 align-top">
+                              <button type="button" onclick="openMeetingPopupModal('${esc(cat)}')" class="text-left font-extrabold text-slate-900 hover:text-[#1e6b43] cursor-pointer">
+                                ${esc(cat)}
+                              </button>
+                            </td>
+                            <td class="py-2.5 px-3.5 align-top">
+                              ${slots.length === 0
+                                ? `<span class="text-slate-400 italic">Not Scheduled — Click + to set From/To</span>`
+                                : slots.map(s => `<div class="font-mono font-extrabold text-[#14452f]">${to12Hour(s.timeFrom)} — ${to12Hour(s.timeTo)} <span class="font-sans text-[10px] text-slate-500">(${toPKDate(s.date)})</span></div>`).join('')
+                              }
+                            </td>
+                            <td class="py-2.5 px-3.5 align-top">
+                              ${slots.length === 0
+                                ? `<span class="text-slate-400">-</span>`
+                                : slots.map(s => `<div class="urdu-body"><strong>${esc(s.concernedPerson)}</strong> (${esc(s.empCode)}) — <span class="text-slate-600">${esc(s.maqam)}</span></div>`).join('')
+                              }
+                            </td>
+                            <td class="py-2.5 px-3.5 text-right align-top">
+                              <div class="inline-flex items-center gap-1">
+                                <button type="button" onclick="openMeetingPopupModal('${esc(cat)}')" title="Add / Increase Time (+)" class="w-7 h-7 rounded-lg emerald-gradient text-white font-extrabold text-sm flex items-center justify-center cursor-pointer">+</button>
+                                <button type="button" onclick="openMeetingPopupModal('${esc(cat)}')" title="Remove / Decrease Time (-)" class="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 font-extrabold text-sm flex items-center justify-center cursor-pointer">−</button>
+                                ${first ? `
+                                  <button type="button" onclick="sendEmailReminder('${esc(first.empCode)}', '${esc(cat)} (${esc(first.maqam)})', 'Scheduled', '${to12Hour(first.timeFrom)} - ${to12Hour(first.timeTo)}')" class="px-2 py-1 rounded-lg bg-slate-800 text-white font-bold text-[10px] cursor-pointer">📧</button>
+                                  <button type="button" onclick="sendWhatsAppReminder('${esc(first.empCode)}', '${esc(cat)} (${esc(first.maqam)})', 'Scheduled', '${to12Hour(first.timeFrom)} - ${to12Hour(first.timeTo)}')" class="px-2 py-1 rounded-lg bg-[#25D366] text-white font-bold text-[10px] cursor-pointer">💬 WA</button>
+                                ` : ''}
+                              </div>
+                            </td>
+                          </tr>
+                        `;
+                      }).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * =====================================================================
+     * FORMAL WRITTEN ONE-PAGE STATEMENT GENERATOR (FOR JPG & PDF EXPORT)
+     * =====================================================================
+     */
+    function buildWrittenStatementHTML() {
+      const db = getDB();
+      const user = getActiveUser();
+      const timeNow = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+
+      const pending = db.tasks.filter(t => t.status === 'Pending');
+      const noActivity = db.tasks.filter(t => t.status === 'No Activity');
+      const inProgress = db.tasks.filter(t => t.status === 'In Progress');
+      const complete = db.tasks.filter(t => t.status === 'Complete');
+
+      const pendingWho = [...new Set(pending.map(t => `${t.withName} (${t.empCode})`))].join(', ') || 'None';
+      const noActWho = [...new Set(noActivity.map(t => `${t.concernedPerson}`))].join(', ') || 'None';
+
+      const renderBlock = (headingEn, headingUr, colorHex, items, lineBuilder) => `
+        <div style="border: 1.5px solid #cbd5e1; border-radius: 10px; overflow: hidden; margin-bottom: 12px;">
+          <div style="background: ${colorHex}; color: #ffffff; padding: 7px 14px; display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-weight: 800; font-size: 12px;">${headingEn} (${items.length})</span>
+            <span style="font-family: 'Noto Sans Arabic', sans-serif; font-weight: 700; font-size: 12px; direction: rtl;">${headingUr}</span>
+          </div>
+          <div style="padding: 10px 14px; background: #ffffff;">
+            ${items.length === 0 ? `
+              <div style="font-size: 11.5px; color: #64748b; font-style: italic;">No tasks recorded under this category.</div>
+            ` : items.map((t, idx) => `
+              <div style="padding: 6px 0; ${idx > 0 ? 'border-top: 1px dashed #e2e8f0;' : ''}">
+                <div style="display: flex; justify-content: space-between; gap: 10px;">
+                  <div style="font-size: 12.5px; font-weight: 700; color: #0f172a; font-family: 'Noto Sans Arabic', 'Inter', sans-serif; line-height: 1.65;">
+                    ${idx + 1}. ${esc(t.title)}
+                  </div>
+                  <span style="font-size: 11px; font-weight: 700; color: #475569; white-space: nowrap;">Date: ${toPKDate(t.date)}</span>
+                </div>
+                <div style="font-size: 11.5px; font-weight: 700; color: #14452f; margin-top: 2px;">
+                  ${esc(lineBuilder(t))}
+                </div>
+                ${t.remarks ? `<div style="font-size: 11px; color: #334155; margin-top: 2px; font-family: 'Noto Sans Arabic', 'Inter', sans-serif;"><strong>Note:</strong> ${esc(t.remarks)}</div>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      return `
+        <div id="written-statement-doc" class="statement-sheet" style="padding: 26px 28px;">
+          <!-- Formal Letterhead -->
+          <div style="background: linear-gradient(90deg, #14452f 0%, #1e6b43 52%, #2d935c 100%); color: #ffffff; padding: 18px 22px; border-radius: 12px; margin-bottom: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 14px;">
+              <div>
+                <div style="font-size: 19px; font-weight: 800; line-height: 1.25;">
+                  Rukn-e-Shora Office Management System (RSOMS)
+                </div>
+                <div style="font-size: 12px; color: #d1fae5; font-weight: 600; margin-top: 3px;">
+                  One-Page Executive Statement — Tasks Accountability & Scheduled Engagements
+                </div>
+              </div>
+              <div style="text-align: right; direction: rtl;">
+                <div style="font-family: 'Noto Nastaliq Urdu', 'Noto Sans Arabic', serif; font-size: 17px; font-weight: 700; line-height: 2.0;">
+                  رکنِ شوریٰ آفس مینجمنٹ سسٹم
+                </div>
+                <div style="font-family: 'Noto Sans Arabic', sans-serif; font-size: 11px; color: #d1fae5;">
+                  تحریری کارکردگی و شیڈول اسٹیٹمنٹ رپورٹ
+                </div>
+              </div>
+            </div>
+            <div style="margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.25); display: flex; justify-content: space-between; font-size: 11px; color: #ecfdf5;">
+              <span><strong>Ref:</strong> RSOMS-STMT-${state.reportDate.replace(/-/g, '')}</span>
+              <span><strong>Statement Date:</strong> ${toPKDate(state.reportDate)} (${timeNow})</span>
+              <span><strong>Prepared By:</strong> ${esc(user.name)} (${esc(user.empCode)})</span>
+            </div>
+          </div>
+
+          <!-- Executive Written Summary -->
+          <div style="background: #f3f7f4; border-left: 4px solid #1e6b43; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px;">
+            <div style="font-size: 11.5px; font-weight: 800; color: #14452f; text-transform: uppercase; margin-bottom: 4px;">
+              Executive Written Statement Summary (خلاصہ اسٹیٹمنٹ)
+            </div>
+            <p style="font-size: 12px; color: #1e293b; line-height: 1.65; margin: 0;">
+              As of <strong>${toPKDate(state.reportDate)}</strong>, a total of <strong>${db.tasks.length} official tasks</strong> are recorded:
+              <strong>${pending.length} Tasks Pending</strong> (pending toward: <strong>${esc(pendingWho)}</strong>),
+              <strong>${noActivity.length} Task With No Activity</strong> (concerned: <strong>${esc(noActWho)}</strong>),
+              <strong>${inProgress.length} Tasks In Progress</strong>, and <strong>${complete.length} Tasks Completed</strong>.
+              Furthermore, <strong>${db.meetings.length} official meetings and engagements</strong> are scheduled across the 11 office categories below.
+            </p>
+          </div>
+
+          <!-- Part I: Tasks Written Statement -->
+          <div style="margin-bottom: 16px;">
+            <div style="font-size: 13px; font-weight: 800; color: #14452f; border-bottom: 2px solid #14452f; padding-bottom: 4px; margin-bottom: 10px; display: flex; justify-content: space-between;">
+              <span>PART I: WRITTEN STATEMENT OF TASKS & PENDING RESPONSIBILITIES</span>
+              <span style="font-family: 'Noto Sans Arabic', sans-serif; direction: rtl;">حصہ اول: پینڈنگ و جاری ٹاسکس کا تحریری بیان</span>
+            </div>
+
+            ${renderBlock('1. TASKS PENDING (TO)', 'جن کی طرف کام پینڈنگ ہے', '#b45309', pending, t => `Pending To: ${t.toTarget} • Responsible Officer: ${t.withName} (ID: ${t.empCode})`)}
+            ${renderBlock('2. TASK WITH NO ACTIVITY (CONCERNED PERSON)', 'جن کی طرف کوئی پیش رفت نہیں ہوئی', '#be123c', noActivity, t => `Concerned Person: ${t.concernedPerson} (ID: ${t.empCode}) • Target: ${t.toTarget}`)}
+            ${renderBlock('3. TASKS IN PROGRESS (FROM)', 'جاری کاموں کی تفصیل', '#0369a1', inProgress, t => `Assigned From: ${t.fromPerson} → Executing Officer: ${t.withName} (ID: ${t.empCode})`)}
+            ${renderBlock('4. TASK COMPLETE (WITH NAME)', 'مکمل شدہ کاموں کی تفصیل', '#1e6b43', complete, t => `Completed With Name: ${t.withName} (ID: ${t.empCode}) • Submitted To: ${t.toTarget}`)}
+          </div>
+
+          <!-- Part II: Meeting & Activity Schedule Written Table -->
+          <div style="margin-bottom: 16px;">
+            <div style="font-size: 13px; font-weight: 800; color: #14452f; border-bottom: 2px solid #14452f; padding-bottom: 4px; margin-bottom: 10px; display: flex; justify-content: space-between;">
+              <span>PART II: SCHEDULED MEETINGS & ACTIVITIES STATEMENT (TIMING & DETAILS)</span>
+              <span style="font-family: 'Noto Sans Arabic', sans-serif; direction: rtl;">حصہ دوم: میٹنگز اور دینی مصروفیات کا تحریری جدول</span>
+            </div>
+
+            <table style="width: 100%; border-collapse: collapse; font-size: 11.5px; border: 1.5px solid #cbd5e1;">
+              <thead>
+                <tr style="background: #2c333a; color: #ffffff; text-align: left;">
+                  <th style="padding: 7px 10px; border: 1px solid #475569; width: 32px;">#</th>
+                  <th style="padding: 7px 10px; border: 1px solid #475569; width: 225px;">Meeting / Activity Work Title</th>
+                  <th style="padding: 7px 10px; border: 1px solid #475569; width: 165px;">Timing (From — To)</th>
+                  <th style="padding: 7px 10px; border: 1px solid #475569;">Concerned Person, Maqam & Written Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${MEETING_CATEGORIES.map((cat, i) => {
+                  const slots = db.meetings.filter(m => m.category === cat);
+                  return `
+                    <tr style="background: ${i % 2 === 0 ? '#ffffff' : '#f8fafc'};">
+                      <td style="padding: 6px 10px; border: 1px solid #cbd5e1; font-weight: 700; vertical-align: top;">${i + 1}</td>
+                      <td style="padding: 6px 10px; border: 1px solid #cbd5e1; font-weight: 800; vertical-align: top;">${esc(cat)}</td>
+                      <td style="padding: 6px 10px; border: 1px solid #cbd5e1; font-weight: 800; color: #14452f; vertical-align: top;">
+                        ${slots.length === 0
+                          ? '<span style="color: #94a3b8; font-weight: 500; font-style: italic;">Not Scheduled</span>'
+                          : slots.map(s => `<div>${to12Hour(s.timeFrom)} — ${to12Hour(s.timeTo)} <span style="font-size: 10px; color: #64748b;">(${toPKDate(s.date)})</span></div>`).join('')
+                        }
+                      </td>
+                      <td style="padding: 6px 10px; border: 1px solid #cbd5e1; vertical-align: top; font-family: 'Noto Sans Arabic', 'Inter', sans-serif; line-height: 1.55;">
+                        ${slots.length === 0
+                          ? '<span style="color: #94a3b8;">—</span>'
+                          : slots.map(s => `<div><strong>${esc(s.concernedPerson)}</strong> (${esc(s.empCode)}) — ${esc(s.maqam)} ${s.notes ? `<span style="color: #475569;">(${esc(s.notes)})</span>` : ''}</div>`).join('')
+                        }
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Official Sign-Off -->
+          <div style="border-top: 2px solid #14452f; padding-top: 10px; display: flex; justify-content: space-between; align-items: flex-end; font-size: 11px; color: #334155;">
+            <div>
+              <div style="font-weight: 800; color: #14452f;">RSOMS Verified Executive Statement</div>
+              <div>Generated via Rukn-e-Shora Office Management System</div>
+            </div>
+            <div style="text-align: right;">
+              <div style="border-top: 1px solid #64748b; padding-top: 4px; min-width: 185px; font-weight: 700; color: #0f172a;">
+                ${esc(user.name)} (${esc(user.designation)})
+              </div>
+              <div style="font-size: 10px; color: #64748b;">Authorized Signatory</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openStatementModal() {
+      document.getElementById('statement-preview-container').innerHTML = buildWrittenStatementHTML();
+      const modal = document.getElementById('statement-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeStatementModal() {
+      const modal = document.getElementById('statement-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function captureStatementCanvas() {
+      const stage = document.getElementById('offscreen-statement-stage');
+      stage.innerHTML = buildWrittenStatementHTML();
+      const el = stage.querySelector('#written-statement-doc');
+      await new Promise(r => setTimeout(r, 120));
+      const canvas = await window.html2canvas(el, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        width: 800,
+        windowWidth: 840
+      });
+      stage.innerHTML = '';
+      return canvas;
+    }
+
+    async function exportStatementJPG() {
+      if (typeof window.html2canvas !== 'function') {
+        openStatementModal();
+        showToast('Statement opened! Use Print / Screenshot if offline.', 'info');
+        return;
+      }
+      showToast('Generating Written Statement JPG...', 'info');
+      try {
+        const canvas = await captureStatementCanvas();
+        const a = document.createElement('a');
+        a.download = `RSOMS-Written-Statement-${TODAY_DATE}.jpg`;
+        a.href = canvas.toDataURL('image/jpeg', 0.96);
+        a.click();
+        showToast('Written Statement JPG downloaded!', 'success');
+      } catch (err) {
+        openStatementModal();
+        showToast('Statement opened for print/save.', 'warning');
+      }
+    }
+
+    async function exportStatementPDF() {
+      if (typeof window.html2canvas !== 'function' || !window.jspdf) {
+        openStatementModal();
+        setTimeout(() => window.print(), 250);
+        return;
+      }
+      showToast('Generating Written Statement PDF...', 'info');
+      try {
+        const canvas = await captureStatementCanvas();
+        const imgData = canvas.toDataURL('image/jpeg', 0.96);
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const pageW = pdf.internal.pageSize.getWidth();
+        const pageH = pdf.internal.pageSize.getHeight();
+        const margin = 8;
+        const usableW = pageW - margin * 2;
+        const imgH = (canvas.height * usableW) / canvas.width;
+
+        if (imgH <= pageH - margin * 2) {
+          pdf.addImage(imgData, 'JPEG', margin, margin, usableW, imgH);
+        } else {
+          let leftH = imgH;
+          let pos = margin;
+          pdf.addImage(imgData, 'JPEG', margin, pos, usableW, imgH);
+          leftH -= (pageH - margin * 2);
+          while (leftH > 0) {
+            pos = leftH - imgH + margin;
+            pdf.addPage();
+            pdf.addImage(imgData, 'JPEG', margin, pos, usableW, imgH);
+            leftH -= (pageH - margin * 2);
+          }
+        }
+        pdf.save(`RSOMS-Written-Statement-${TODAY_DATE}.pdf`);
+        showToast('Written Statement PDF downloaded!', 'success');
+      } catch (err) {
+        openStatementModal();
+        setTimeout(() => window.print(), 250);
+      }
+    }
+
+    function exportExcelReport() {
+      const db = getDB();
+      if (window.XLSX) {
+        const wb = window.XLSX.utils.book_new();
+        const taskRows = db.tasks.map(t => ({
+          Status: t.status,
+          Task_Description: t.title,
+          Emp_ID: t.empCode,
+          With_Name: t.withName,
+          From_Person: t.fromPerson,
+          To_Target: t.toTarget,
+          Concerned_Person: t.concernedPerson,
+          Date: toPKDate(t.date),
+          Remarks: t.remarks
+        }));
+        const ws1 = window.XLSX.utils.json_to_sheet(taskRows);
+        window.XLSX.utils.book_append_sheet(wb, ws1, 'Tasks_Statement');
+
+        const meetingRows = MEETING_CATEGORIES.map((cat, idx) => {
+          const slots = db.meetings.filter(m => m.category === cat);
+          return {
+            Sr: idx + 1,
+            Category: cat,
+            Timing: slots.map(s => `${to12Hour(s.timeFrom)} - ${to12Hour(s.timeTo)} (${toPKDate(s.date)})`).join(' | ') || 'Not Scheduled',
+            Concerned_Person: slots.map(s => `${s.concernedPerson} (${s.empCode})`).join(' | ') || '-',
+            Maqam: slots.map(s => s.maqam).join(' | ') || '-'
+          };
+        });
+        const ws2 = window.XLSX.utils.json_to_sheet(meetingRows);
+        window.XLSX.utils.book_append_sheet(wb, ws2, 'Meeting_Schedule');
+        window.XLSX.writeFile(wb, `RSOMS-Report-${TODAY_DATE}.xlsx`);
+        showToast('Excel report (.xlsx) downloaded!', 'success');
+      } else {
+        let csv = 'Status,Task Description,Emp ID,Responsible Person,Date,Remarks\n';
+        db.tasks.forEach(t => {
+          csv += `"${t.status}","${t.title}","${t.empCode}","${t.withName}","${toPKDate(t.date)}","${t.remarks}"\n`;
+        });
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `RSOMS-Report-${TODAY_DATE}.csv`;
+        link.click();
+        showToast('CSV report exported!', 'success');
+      }
+    }
+
+    /**
+     * =====================================================================
+     * POP-UP 1 LOGIC: TASK STATUS BACKEND POP-UP
+     * =====================================================================
+     */
+    function openTaskPopupModal(statusKey) {
+      state.popupTaskStatus = statusKey;
+      const meta = TASK_STATUSES.find(s => s.key === statusKey) || TASK_STATUSES[1];
+      document.getElementById('tpm-status-pill').textContent = `${meta.icon} ${meta.label}`;
+      document.getElementById('tpm-heading').textContent = `${meta.label} — Backend Pop-up (${meta.personPrefix})`;
+      document.getElementById('tpm-subtext').textContent = `Showing all tasks under "${meta.label}" and the responsible persons pending follow-up`;
+
+      const db = getDB();
+      const approved = db.users.filter(u => u.status === 'Approved');
+      document.getElementById('tpm-person-select').innerHTML = approved.map(u =>
+        `<option value="${esc(u.empCode)}">${esc(u.name)} (${esc(u.empCode)} - ${esc(u.designation)})</option>`
+      ).join('');
+      document.getElementById('tpm-date-in').value = TODAY_DATE;
+
+      renderTaskPopupList();
+      const modal = document.getElementById('task-popup-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeTaskPopupModal() {
+      const modal = document.getElementById('task-popup-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      syncHeaderUI();
+      renderView();
+    }
+
+    function renderTaskPopupList() {
+      const db = getDB();
+      const meta = TASK_STATUSES.find(s => s.key === state.popupTaskStatus) || TASK_STATUSES[1];
+      const items = db.tasks.filter(t => t.status === state.popupTaskStatus);
+      const container = document.getElementById('tpm-list-container');
+
+      if (items.length === 0) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">No tasks currently under "${meta.label}". Add one using the form above.</div>`;
+        return;
+      }
+
+      container.innerHTML = items.map(t => `
+        <div class="p-3.5 rounded-2xl border border-[#d8e6dd] bg-white shadow-2xs space-y-2.5">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="font-extrabold text-sm text-slate-900 urdu-body wrap-safe">${esc(t.title)}</div>
+              <div class="text-xs font-bold text-[#14452f] mt-0.5 wrap-safe">
+                ${meta.personPrefix}: ${esc(t.withName)} (${esc(t.empCode)}) • To: ${esc(t.toTarget)} • From: ${esc(t.fromPerson)}
+              </div>
+              <div class="text-[11px] text-slate-500 urdu-body mt-0.5">Date: ${toPKDate(t.date)} • ${esc(t.remarks)}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <select onchange="changeTaskStatus('${t.id}', this.value)" class="rs-select !py-1 !px-2 !text-xs !w-auto font-bold cursor-pointer">
+                ${TASK_STATUSES.map(s => `<option value="${s.key}" ${s.key === t.status ? 'selected' : ''}>${s.label}</option>`).join('')}
+              </select>
+              <button type="button" onclick="deleteTaskRecord('${t.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs cursor-pointer">🗑️</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[11px]">
+            <span class="text-emerald-700 font-bold">🔔 ID Reminder Active on ${esc(t.empCode)}</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="sendEmailReminder('${esc(t.empCode)}', '${esc(t.title)}', '${esc(t.status)}', '${toPKDate(t.date)}')" class="px-3 py-1 rounded-lg bg-slate-800 text-white font-bold cursor-pointer">📧 Email Reminder</button>
+              <button type="button" onclick="sendWhatsAppReminder('${esc(t.empCode)}', '${esc(t.title)}', '${esc(t.status)}', '${toPKDate(t.date)}')" class="px-3 py-1 rounded-lg bg-[#25D366] text-white font-bold cursor-pointer">💬 WhatsApp Follow-up</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('tpm-create-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const title = document.getElementById('tpm-title-in').value.trim();
+      const empCode = document.getElementById('tpm-person-select').value;
+      const fromPerson = document.getElementById('tpm-from-in').value.trim() || 'Rukn-e-Shora';
+      const toTarget = document.getElementById('tpm-to-in').value.trim();
+      const date = document.getElementById('tpm-date-in').value || TODAY_DATE;
+      const remarks = document.getElementById('tpm-remarks-in').value.trim();
+
+      const person = findUser(empCode);
+      const name = person ? person.name : empCode;
+      const db = getDB();
+      db.tasks.unshift({
+        id: 'TSK-' + Date.now(),
+        status: state.popupTaskStatus,
+        title,
+        empCode,
+        withName: name,
+        fromPerson,
+        toTarget,
+        concernedPerson: `${name} (${person ? person.designation : empCode})`,
+        date,
+        remarks
+      });
+      setDB(db);
+      document.getElementById('tpm-title-in').value = '';
+      document.getElementById('tpm-remarks-in').value = '';
+      renderTaskPopupList();
+      syncHeaderUI();
+      showToast(`Task saved & automated reminder sent to ID ${empCode}!`, 'success');
+    });
+
+    function changeTaskStatus(taskId, newStatus) {
+      const db = getDB();
+      const item = db.tasks.find(t => t.id === taskId);
+      if (item) {
+        item.status = newStatus;
+        setDB(db);
+        renderTaskPopupList();
+        showToast(`Status updated to ${newStatus}`, 'success');
+      }
+    }
+
+    function deleteTaskRecord(taskId) {
+      const db = getDB();
+      db.tasks = db.tasks.filter(t => t.id !== taskId);
+      setDB(db);
+      renderTaskPopupList();
+      showToast('Task removed.', 'info');
+    }
+
+    /**
+     * =====================================================================
+     * POP-UP 2 LOGIC: MEETING & ACTIVITY TIME POP-UP (+ / - STEPPERS)
+     * =====================================================================
+     */
+    function openMeetingPopupModal(category) {
+      state.popupMeetingCategory = category;
+      document.getElementById('mpm-category-heading').textContent = category;
+      renderMeetingSlotsList();
+      const modal = document.getElementById('meeting-popup-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeMeetingPopupModal() {
+      const modal = document.getElementById('meeting-popup-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      syncHeaderUI();
+      renderView();
+    }
+
+    function renderMeetingSlotsList() {
+      const db = getDB();
+      const slots = db.meetings.filter(m => m.category === state.popupMeetingCategory);
+      const users = db.users.filter(u => u.status === 'Approved');
+      const container = document.getElementById('mpm-slots-list');
+
+      if (slots.length === 0) {
+        container.innerHTML = `
+          <div class="p-6 text-center bg-[#f3f7f4] rounded-2xl border border-dashed border-[#d8e6dd] space-y-2">
+            <div class="text-xs font-bold text-slate-600">No time slots set for "${esc(state.popupMeetingCategory)}" yet.</div>
+            <button type="button" onclick="addMeetingSlotItem()" class="px-4 py-2 rounded-xl emerald-gradient text-white font-bold text-xs cursor-pointer">+ Add First Time Slot</button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = slots.map((s, idx) => `
+        <div class="p-3.5 rounded-2xl border border-[#d8e6dd] bg-[#f3f7f4] space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#14452f] text-white">
+              Slot #${idx + 1}: ${to12Hour(s.timeFrom)} — ${to12Hour(s.timeTo)}
+            </span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="addMeetingSlotItem()" title="Add Another Time Slot (+)" class="px-2.5 py-1 rounded-lg emerald-gradient text-white font-bold text-xs cursor-pointer">+ Slot</button>
+              <button type="button" onclick="removeMeetingSlotItem('${s.id}')" title="Remove This Slot (-)" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-xs cursor-pointer">− Remove</button>
+            </div>
+          </div>
+
+          <!-- Time From & Time To with + / - 15 Min Steppers -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-white p-3 rounded-xl border border-[#d8e6dd]">
+            <div>
+              <label class="block text-[11px] font-extrabold text-slate-700 mb-1">Time From (شروع وقت)</label>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="stepSlotTime('${s.id}', 'timeFrom', -15)" class="w-9 h-9 rounded-lg bg-rose-100 text-rose-800 font-extrabold text-base shrink-0 cursor-pointer">−</button>
+                <input type="time" value="${esc(s.timeFrom)}" onchange="updateSlotField('${s.id}', 'timeFrom', this.value)" class="rs-input !py-1.5 !text-xs font-mono font-bold text-center" />
+                <button type="button" onclick="stepSlotTime('${s.id}', 'timeFrom', 15)" class="w-9 h-9 rounded-lg bg-emerald-100 text-[#14452f] font-extrabold text-base shrink-0 cursor-pointer">+</button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-extrabold text-slate-700 mb-1">Time To (اختتامی وقت)</label>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="stepSlotTime('${s.id}', 'timeTo', -15)" class="w-9 h-9 rounded-lg bg-rose-100 text-rose-800 font-extrabold text-base shrink-0 cursor-pointer">−</button>
+                <input type="time" value="${esc(s.timeTo)}" onchange="updateSlotField('${s.id}', 'timeTo', this.value)" class="rs-input !py-1.5 !text-xs font-mono font-bold text-center" />
+                <button type="button" onclick="stepSlotTime('${s.id}', 'timeTo', 15)" class="w-9 h-9 rounded-lg bg-emerald-100 text-[#14452f] font-extrabold text-base shrink-0 cursor-pointer">+</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Date, Concerned Person, Maqam & Notes -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Date</label>
+              <input type="date" value="${esc(s.date)}" onchange="updateSlotField('${s.id}', 'date', this.value)" class="rs-input !text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Concerned Person (ID Reminder)</label>
+              <select onchange="updateSlotOfficer('${s.id}', this.value)" class="rs-select !text-xs">
+                ${users.map(u => `<option value="${esc(u.empCode)}" ${u.empCode === s.empCode ? 'selected' : ''}>${esc(u.name)} (${esc(u.empCode)})</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Maqam / Venue</label>
+              <input type="text" value="${esc(s.maqam)}" onchange="updateSlotField('${s.id}', 'maqam', this.value)" class="rs-input !text-xs urdu-body" placeholder="Venue / Maqam" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Agenda / Notes</label>
+              <input type="text" value="${esc(s.notes)}" onchange="updateSlotField('${s.id}', 'notes', this.value)" class="rs-input !text-xs urdu-body" placeholder="Meeting agenda or remarks..." />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]">
+            <span class="text-[#14452f] font-bold">🔔 Auto-Reminder sent to ID ${esc(s.empCode)}</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="sendEmailReminder('${esc(s.empCode)}', '${esc(state.popupMeetingCategory)} (${esc(s.maqam)})', 'Scheduled', '${to12Hour(s.timeFrom)} - ${to12Hour(s.timeTo)}')" class="px-3 py-1 rounded-lg bg-slate-800 text-white font-bold cursor-pointer">📧 Email Reminder</button>
+              <button type="button" onclick="sendWhatsAppReminder('${esc(s.empCode)}', '${esc(state.popupMeetingCategory)} (${esc(s.maqam)})', 'Scheduled', '${to12Hour(s.timeFrom)} - ${to12Hour(s.timeTo)}')" class="px-3 py-1 rounded-lg bg-[#25D366] text-white font-bold cursor-pointer">💬 WhatsApp Follow-up</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addMeetingSlotItem() {
+      const db = getDB();
+      const user = getActiveUser();
+      db.meetings.push({
+        id: 'MTG-' + Date.now(),
+        category: state.popupMeetingCategory,
+        date: TODAY_DATE,
+        timeFrom: '10:00',
+        timeTo: '11:00',
+        empCode: user.empCode,
+        concernedPerson: user.name,
+        maqam: user.ijaraMaqam || 'Central Office',
+        notes: ''
+      });
+      setDB(db);
+      renderMeetingSlotsList();
+      showToast('New time slot added (+)', 'success');
+    }
+
+    function removeMeetingSlotItem(slotId) {
+      const db = getDB();
+      db.meetings = db.meetings.filter(m => m.id !== slotId);
+      setDB(db);
+      renderMeetingSlotsList();
+      showToast('Time slot removed (−)', 'info');
+    }
+
+    function stepSlotTime(slotId, field, deltaMins) {
+      const db = getDB();
+      const item = db.meetings.find(m => m.id === slotId);
+      if (item) {
+        item[field] = shiftMinutes(item[field], deltaMins);
+        setDB(db);
+        renderMeetingSlotsList();
+      }
+    }
+
+    function updateSlotField(slotId, field, val) {
+      const db = getDB();
+      const item = db.meetings.find(m => m.id === slotId);
+      if (item) {
+        item[field] = val;
+        setDB(db);
+        renderMeetingSlotsList();
+      }
+    }
+
+    function updateSlotOfficer(slotId, empCode) {
+      const db = getDB();
+      const item = db.meetings.find(m => m.id === slotId);
+      const u = findUser(empCode);
+      if (item && u) {
+        item.empCode = u.empCode;
+        item.concernedPerson = u.name;
+        setDB(db);
+        renderMeetingSlotsList();
+        showToast(`Reminder assigned to ${u.name} (${u.empCode})`, 'success');
+      }
+    }
+
+    /**
+     * =====================================================================
+     * REMINDERS MODAL & SWITCH USER ID MODAL
+     * =====================================================================
+     */
+    function openRemindersModal() {
+      const user = getActiveUser();
+      const list = getUserReminders(user.empCode);
+      document.getElementById('rem-modal-sub').textContent = `Showing ${list.length} active reminder(s) for ${user.name} (${user.empCode}) • ${user.email}`;
+
+      const body = document.getElementById('rem-modal-body');
+      body.innerHTML = list.length === 0
+        ? `<div class="p-6 text-center text-xs text-slate-400">No pending reminders for ID ${esc(user.empCode)}.</div>`
+        : list.map(r => `
+          <div class="p-3.5 rounded-2xl border border-[#d8e6dd] bg-[#f3f7f4] text-xs space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#14452f] text-white">${esc(r.type)} • ${esc(r.status)}</span>
+              <span class="font-mono font-bold text-slate-600">${esc(r.timing)}</span>
+            </div>
+            <div class="font-bold text-slate-900 urdu-body wrap-safe">${esc(r.title)}</div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <span class="text-slate-600">Responsible: <strong>${esc(r.person)}</strong> (${esc(r.empCode)})</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="sendEmailReminder('${esc(r.empCode)}', '${esc(r.title)}', '${esc(r.status)}', '${esc(r.timing)}')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white font-bold text-[10px] cursor-pointer">📧 Mail</button>
+                <button type="button" onclick="sendWhatsAppReminder('${esc(r.empCode)}', '${esc(r.title)}', '${esc(r.status)}', '${esc(r.timing)}')" class="px-2.5 py-1 rounded-lg bg-[#25D366] text-white font-bold text-[10px] cursor-pointer">💬 WA</button>
+              </div>
+            </div>
+          </div>
+        `).join('');
+
+      const modal = document.getElementById('reminders-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeRemindersModal() {
+      const modal = document.getElementById('reminders-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openSwitchIdModal() {
+      const db = getDB();
+      const current = getActiveUser();
+      document.getElementById('switch-id-list').innerHTML = db.users.filter(u => u.status === 'Approved').map(u => `
+        <button type="button" onclick="switchActiveId('${esc(u.empCode)}')" class="w-full p-3 rounded-xl border ${current.empCode === u.empCode ? 'border-[#1e6b43] bg-emerald-50' : 'border-slate-200 hover:bg-slate-50'} text-left flex items-center justify-between cursor-pointer">
+          <div>
+            <div class="font-bold text-xs text-slate-900">${esc(u.name)} <span class="font-mono text-[#1e6b43]">(${esc(u.empCode)})</span></div>
+            <div class="text-[11px] text-slate-500">${esc(u.designation)} • ${esc(u.email)}</div>
+          </div>
+          <span class="text-xs font-bold text-[#14452f]">${current.empCode === u.empCode ? 'Active ✓' : 'Switch →'}</span>
+        </button>
+      `).join('');
+
+      const modal = document.getElementById('switch-id-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSwitchIdModal() {
+      const modal = document.getElementById('switch-id-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function switchActiveId(empCode) {
+      localStorage.setItem(ACTIVE_ID_KEY, empCode);
+      closeSwitchIdModal();
+      syncHeaderUI();
+      renderView();
+      showToast(`Switched to ID ${empCode} — ${getUserReminders(empCode).length} active reminder(s)!`, 'success');
+    }
+
+    /**
+     * =====================================================================
+     * SECONDARY VIEWS (DASHBOARD, TASKS, MEETINGS, USERS & APPROVALS)
+     * =====================================================================
+     */
+    function renderDashboardView() {
+      const db = getDB();
+      const user = getActiveUser();
+      return `
+        <div class="space-y-4 animate-fade">
+          <div class="emerald-gradient text-white rounded-3xl p-5 shadow-md flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 class="text-lg sm:text-2xl font-extrabold">Assalam-o-Alaikum, ${esc(user.name)}!</h2>
+              <p class="text-xs sm:text-sm text-emerald-100 mt-1">ID: <strong>${esc(user.empCode)}</strong> • ${esc(user.designation)} • ${esc(user.ijaraMaqam)}</p>
+            </div>
+            <button type="button" onclick="navigateTo('report')" class="px-4 py-2.5 rounded-xl bg-white text-[#14452f] font-extrabold text-xs cursor-pointer">
+              📋 Open One-Page Report
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div onclick="openTaskPopupModal('Pending')" class="bg-white rounded-2xl p-4 border border-[#d8e6dd] cursor-pointer">
+              <div class="text-xs font-bold text-slate-500">Tasks Pending (To)</div>
+              <div class="text-2xl font-extrabold text-amber-600 mt-1">${db.tasks.filter(t => t.status === 'Pending').length}</div>
+            </div>
+            <div onclick="openTaskPopupModal('In Progress')" class="bg-white rounded-2xl p-4 border border-[#d8e6dd] cursor-pointer">
+              <div class="text-xs font-bold text-slate-500">Tasks In Progress (From)</div>
+              <div class="text-2xl font-extrabold text-sky-700 mt-1">${db.tasks.filter(t => t.status === 'In Progress').length}</div>
+            </div>
+            <div onclick="openTaskPopupModal('No Activity')" class="bg-white rounded-2xl p-4 border border-[#d8e6dd] cursor-pointer">
+              <div class="text-xs font-bold text-slate-500">No Activity Alert</div>
+              <div class="text-2xl font-extrabold text-rose-600 mt-1">${db.tasks.filter(t => t.status === 'No Activity').length}</div>
+            </div>
+            <div onclick="openTaskPopupModal('Complete')" class="bg-white rounded-2xl p-4 border border-[#d8e6dd] cursor-pointer">
+              <div class="text-xs font-bold text-slate-500">Tasks Completed</div>
+              <div class="text-2xl font-extrabold text-[#1e6b43] mt-1">${db.tasks.filter(t => t.status === 'Complete').length}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderUsersView() {
+      const db = getDB();
+      return `
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-[#d8e6dd] space-y-4 animate-fade">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-[#14452f]">👤 Registered IDs & Admin Approvals</h2>
+              <p class="text-xs text-slate-500">Approve pending accounts and view registered Email & WhatsApp contacts</p>
+            </div>
+            <button type="button" onclick="openCreateAccountFromApp()" class="px-3.5 py-2 rounded-xl emerald-gradient text-white font-bold text-xs cursor-pointer">+ Register New ID</button>
+          </div>
+          <div class="space-y-2.5">
+            ${db.users.map(u => `
+              <div class="p-3.5 rounded-2xl border border-[#d8e6dd] bg-[#f3f7f4] flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div>
+                  <div class="font-extrabold text-slate-900">${esc(u.name)} <span class="font-mono text-[#1e6b43]">(${esc(u.empCode)})</span></div>
+                  <div class="text-slate-600">${esc(u.designation)} • ${esc(u.ijaraMaqam)}</div>
+                  <div class="text-slate-500 mt-0.5">📧 ${esc(u.email)} • 📱 ${esc(u.contact)}</div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full font-bold ${u.status === 'Approved' ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}">${esc(u.status)}</span>
+                  ${u.status !== 'Approved' ? `<button type="button" onclick="approveUserAccount('${esc(u.empCode)}')" class="px-3 py-1.5 rounded-lg bg-[#1e6b43] text-white font-bold cursor-pointer">Approve</button>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function approveUserAccount(empCode) {
+      const db = getDB();
+      const u = db.users.find(x => x.empCode === empCode);
+      if (u) {
+        u.status = 'Approved';
+        setDB(db);
+        renderView();
+        showToast(`ID ${empCode} Approved!`, 'success');
+      }
+    }
+
+    function renderView() {
+      const vp = document.getElementById('app-viewport');
+      if (!vp) return;
+      if (state.tab === 'dashboard') {
+        vp.innerHTML = renderDashboardView();
+      } else if (state.tab === 'users') {
+        vp.innerHTML = renderUsersView();
+      } else {
+        vp.innerHTML = renderOnePageReport();
+      }
+    }
+
+    // Immediate Self-Contained Boot (Works with or without external CDNs)
+    (function bootstrapRSOMS() {
+      initClock();
+      syncHeaderUI();
+      renderView();
+    })();
+  </script>
+</body>
+</html>
